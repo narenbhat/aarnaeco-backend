@@ -1,0 +1,331 @@
+openapi: 3.0.3
+info:
+  title: B2B Enterprise Backend API
+  description: Production-grade Golang REST API with JWT Auth, RBAC authorization, auditing, and user management.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local development server
+paths:
+  /auth/register:
+    post:
+      summary: Register a new user
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+                - first_name
+                - last_name
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: user@example.com
+                password:
+                  type: string
+                  format: password
+                  minLength: 10
+                  example: Password@1234
+                first_name:
+                  type: string
+                  example: Jane
+                last_name:
+                  type: string
+                  example: Doe
+      responses:
+        '201':
+          description: Registration successful, verification email sent
+        '400':
+          description: Validation or parameter format error
+        '409':
+          description: Email already exists
+
+  /auth/login:
+    post:
+      summary: User login
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: superadmin@b2b-backend.com
+                password:
+                  type: string
+                  format: password
+                  example: SuperPassword@2026
+      responses:
+        '200':
+          description: Successful login, access and refresh tokens returned
+        '401':
+          description: Invalid email or password
+        '403':
+          description: Email not verified or account deactivated
+        '423':
+          description: Account temporarily locked due to too many failed attempts
+
+  /auth/refresh:
+    post:
+      summary: Refresh access and refresh tokens
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - refresh_token
+              properties:
+                refresh_token:
+                  type: string
+      responses:
+        '200':
+          description: New tokens generated successfully
+        '401':
+          description: Invalid or expired refresh token
+
+  /auth/logout:
+    post:
+      summary: Logout and blacklist access token
+      tags:
+        - Authentication
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Logout successful
+        '401':
+          description: Unauthenticated request
+
+  /users:
+    get:
+      summary: Get all users (paginated, sorted, filtered)
+      tags:
+        - Users
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+        - name: sort_by
+          in: query
+          schema:
+            type: string
+            default: created_at
+        - name: order
+          in: query
+          schema:
+            type: string
+            default: desc
+        - name: search
+          in: query
+          schema:
+            type: string
+            description: Search term matching first name, last name or email
+        - name: filter
+          in: query
+          schema:
+            type: string
+            example: verified:true
+      responses:
+        '200':
+          description: Users list fetched successfully
+        '403':
+          description: Forbidden - lacks READ_USER permission
+
+    post:
+      summary: Create user (Admin operation)
+      tags:
+        - Users
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+                - first_name
+                - last_name
+                - roles
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                first_name:
+                  type: string
+                last_name:
+                  type: string
+                roles:
+                  type: array
+                  items:
+                    type: string
+                  example: ["ADMIN"]
+      responses:
+        '201':
+          description: User created successfully
+        '403':
+          description: Forbidden - Lacks CREATE_USER permission
+
+  /users/{id}:
+    get:
+      summary: Get user details by ID
+      tags:
+        - Users
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: User profile details fetched
+        '403':
+          description: Forbidden - Lacks permission to read this profile
+
+    put:
+      summary: Update user details
+      tags:
+        - Users
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                first_name:
+                  type: string
+                last_name:
+                  type: string
+                is_active:
+                  type: boolean
+                roles:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Profile updated successfully
+        '403':
+          description: Forbidden - Lacks permission or trying to update another user's roles without administrative credentials
+
+    delete:
+      summary: Delete user (Admin operation)
+      tags:
+        - Users
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: User deleted successfully
+        '403':
+          description: Forbidden - Lacks DELETE_USER permission
+
+  /roles:
+    get:
+      summary: List all RBAC roles
+      tags:
+        - Roles
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Roles list with permissions fetched
+        '403':
+          description: Forbidden - Lacks MANAGE_ROLES permission
+
+  /permissions:
+    get:
+      summary: List all system permissions
+      tags:
+        - Permissions
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: System permissions list fetched
+        '403':
+          description: Forbidden - Lacks MANAGE_PERMISSIONS permission
+
+  /audit-logs:
+    get:
+      summary: View system audit logs (Admin operation)
+      tags:
+        - Audit Logs
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: System audit logs fetched
+        '403':
+          description: Forbidden - Lacks VIEW_AUDIT_LOGS permission
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

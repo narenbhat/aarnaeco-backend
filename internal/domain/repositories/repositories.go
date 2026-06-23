@@ -1,0 +1,79 @@
+package repositories
+
+import (
+	"context"
+
+	"github.com/google/uuid"
+	"github.com/naren/b2b-backend/internal/domain/entities"
+)
+
+type UserRepository interface {
+	Create(ctx context.Context, user *entities.User) error
+	Update(ctx context.Context, user *entities.User) error
+	Delete(ctx context.Context, id uuid.UUID) error
+	FindByID(ctx context.Context, id uuid.UUID) (*entities.User, error)
+	FindByEmail(ctx context.Context, email string) (*entities.User, error)
+	FindByVerificationToken(ctx context.Context, token string) (*entities.User, error)
+	FindByResetPasswordToken(ctx context.Context, token string) (*entities.User, error)
+	FindAll(ctx context.Context, page, limit int, sortBy, order, search, filter string) ([]*entities.User, int64, error)
+	FindZonesByIDs(ctx context.Context, ids []uuid.UUID) ([]entities.ZoneConfig, error)
+	FindAllZones(ctx context.Context) ([]entities.ZoneConfig, error)
+}
+
+type RoleRepository interface {
+	Create(ctx context.Context, role *entities.Role) error
+	Update(ctx context.Context, role *entities.Role) error
+	Delete(ctx context.Context, id uuid.UUID) error
+	FindByID(ctx context.Context, id uuid.UUID) (*entities.Role, error)
+	FindByName(ctx context.Context, name string) (*entities.Role, error)
+	FindAll(ctx context.Context) ([]*entities.Role, error)
+	AssignRole(ctx context.Context, userID, roleID uuid.UUID) error
+	RemoveRole(ctx context.Context, userID, roleID uuid.UUID) error
+}
+
+type PermissionRepository interface {
+	Create(ctx context.Context, perm *entities.Permission) error
+	FindByID(ctx context.Context, id uuid.UUID) (*entities.Permission, error)
+	FindByName(ctx context.Context, name string) (*entities.Permission, error)
+	FindAll(ctx context.Context) ([]*entities.Permission, error)
+	AssignPermissionToRole(ctx context.Context, roleID, permID uuid.UUID) error
+}
+
+type RefreshTokenRepository interface {
+	Create(ctx context.Context, token *entities.RefreshToken) error
+	FindByToken(ctx context.Context, token string) (*entities.RefreshToken, error)
+	Revoke(ctx context.Context, token string) error
+	RevokeAllUserTokens(ctx context.Context, userID uuid.UUID) error
+}
+
+type AuditLogRepository interface {
+	Create(ctx context.Context, log *entities.AuditLog) error
+	FindAll(ctx context.Context, page, limit int) ([]*entities.AuditLog, int64, error)
+}
+
+type PickupRequestRepository interface {
+	Create(ctx context.Context, req *entities.PickupRequest) error
+	Update(ctx context.Context, req *entities.PickupRequest) error
+	FindByID(ctx context.Context, id uuid.UUID) (*entities.PickupRequest, error)
+	FindByDonorID(ctx context.Context, donorID uuid.UUID) ([]*entities.PickupRequest, error)
+	FindByCollectorID(ctx context.Context, collectorID uuid.UUID) ([]*entities.PickupRequest, error)
+	FindAll(ctx context.Context, page, limit int, status string) ([]*entities.PickupRequest, int64, error)
+	FindByZoneIDs(ctx context.Context, zoneIDs []uuid.UUID, page, limit int, status string) ([]*entities.PickupRequest, int64, error)
+	FindByCollectorOrZonePending(ctx context.Context, collectorID uuid.UUID, zoneIDs []uuid.UUID, page, limit int, status string) ([]*entities.PickupRequest, int64, error)
+}
+
+type TankRepository interface {
+	Create(ctx context.Context, tank *entities.Tank) error
+	Update(ctx context.Context, tank *entities.Tank) error
+	FindByID(ctx context.Context, id uuid.UUID) (*entities.Tank, error)
+	FindAll(ctx context.Context) ([]*entities.Tank, error)
+}
+
+type AuctionLotRepository interface {
+	Create(ctx context.Context, lot *entities.AuctionLot) error
+	Update(ctx context.Context, lot *entities.AuctionLot) error
+	FindByID(ctx context.Context, id uuid.UUID) (*entities.AuctionLot, error)
+	FindAll(ctx context.Context, status string) ([]*entities.AuctionLot, error)
+	CreateBid(ctx context.Context, bid *entities.Bid) error
+	FindBidsByLotID(ctx context.Context, lotID uuid.UUID) ([]*entities.Bid, error)
+}
