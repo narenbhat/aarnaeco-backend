@@ -30,7 +30,6 @@ WORKDIR /root/
 
 # Copy binary from builder stage
 COPY --from=builder /app/main .
-COPY --from=builder /app/.env .
 COPY --from=builder /app/migrations ./migrations
 
 # Expose port
