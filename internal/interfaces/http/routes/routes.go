@@ -157,6 +157,7 @@ func SetupRoutes(
 		zone.Use(mw.Auth(), mw.RBAC("MONITOR_ZONE_PERFORMANCE"))
 		{
 			zone.GET("/collectors", zoneHandler.GetCollectors)
+			zone.GET("/donors", zoneHandler.GetDonors)
 			zone.PUT("/collectors/:id/kyc", zoneHandler.ReviewCollectorKYC)
 			zone.PUT("/collectors/:id/zone", zoneHandler.AssignCollectorZone)
 			zone.POST("/collectors/:id/warn", zoneHandler.IssueCollectorWarning)

@@ -492,6 +492,28 @@ func (h *ZoneHandler) GetCollectors(c *gin.Context) {
 	response.Success(c, http.StatusOK, "Collectors fetched successfully", res)
 }
 
+func (h *ZoneHandler) GetDonors(c *gin.Context) {
+	zoneUUIDs, jailed := h.getJailedZones(c)
+
+	var users []entities.User
+	query := h.db.Preload("Roles").Preload("Zones").
+		Joins("JOIN user_roles ON user_roles.user_id = users.id").
+		Joins("JOIN roles ON roles.id = user_roles.role_id AND roles.name = ?", "DONOR")
+
+	if jailed {
+		query = query.Joins("JOIN user_zones ON user_zones.user_id = users.id").
+			Where("user_zones.zone_config_id IN ?", zoneUUIDs)
+	}
+
+	err := query.Find(&users).Error
+	if err != nil {
+		response.InternalServerError(c, err.Error())
+		return
+	}
+
+	response.Success(c, http.StatusOK, "Donors fetched successfully", users)
+}
+
 func (h *ZoneHandler) ReviewCollectorKYC(c *gin.Context) {
 	idStr := c.Param("id")
 	colID, err := uuid.Parse(idStr)
