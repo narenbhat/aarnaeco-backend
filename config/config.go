@@ -33,6 +33,16 @@ func LoadConfig(path string) (*Config, error) {
 	viper.SetConfigName(".env")
 	viper.SetConfigType("env")
 
+	// Explicitly bind env variables so Viper can unmarshal them when .env is missing
+	keys := []string{
+		"APP_ENV", "PORT", "DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD", "DB_SSLMODE",
+		"REDIS_HOST", "REDIS_PORT", "REDIS_PASSWORD", "JWT_SECRET", "JWT_EXPIRY", "REFRESH_TOKEN_EXPIRY",
+		"SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "SMTP_SENDER",
+	}
+	for _, key := range keys {
+		_ = viper.BindEnv(key)
+	}
+
 	viper.AutomaticEnv()
 
 	// Default values
