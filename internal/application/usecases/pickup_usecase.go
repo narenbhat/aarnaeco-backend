@@ -96,6 +96,22 @@ func (u *pickupUseCase) CreatePickupRequest(ctx context.Context, donorID uuid.UU
 		}
 	}
 
+	// 4. Try boundary coordinates polygon match (ray-casting Point-In-Polygon)
+	if matchedZoneID == nil {
+		zones, err := u.userRepo.FindAllZones(ctx)
+		if err == nil {
+			for _, zone := range zones {
+				if zone.BoundaryCoords != "" {
+					if isPointInPolygon(req.Latitude, req.Longitude, zone.BoundaryCoords) {
+						zoneIDCopy := zone.ID
+						matchedZoneID = &zoneIDCopy
+						break
+					}
+				}
+			}
+		}
+	}
+
 	pickup := &entities.PickupRequest{
 		DonorID:         donorID,
 		EstimatedVolume: req.EstimatedVolume,
@@ -382,4 +398,29 @@ func mapToPickupResponse(p *entities.PickupRequest) *dto.PickupRequestResponse {
 	}
 
 	return res
+}
+
+func isPointInPolygon(lat, lng float64, boundaryCoordsStr string) bool {
+	var coords [][]float64
+	if err := json.Unmarshal([]byte(boundaryCoordsStr), &coords); err != nil {
+		return false
+	}
+	if len(coords) < 3 {
+		return false
+	}
+
+	inside := false
+	j := len(coords) - 1
+	for i := 0; i < len(coords); i++ {
+		xi, yi := coords[i][0], coords[i][1]
+		xj, yj := coords[j][0], coords[j][1]
+
+		intersect := ((yi > lng) != (yj > lng)) &&
+			(lat < (xj-xi)*(lng-yi)/(yj-yi)+xi)
+		if intersect {
+			inside = !inside
+		}
+		j = i
+	}
+	return inside
 }
