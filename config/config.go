@@ -50,6 +50,7 @@ func LoadConfig(path string) (*Config, error) {
 	viper.SetDefault("PORT", "8080")
 	viper.SetDefault("JWT_EXPIRY", "15m")
 	viper.SetDefault("REFRESH_TOKEN_EXPIRY", "168h")
+	viper.SetDefault("DB_SSLMODE", "disable")
 
 	if err := viper.ReadInConfig(); err != nil {
 		// It's okay if .env file does not exist, it might load from OS env vars
