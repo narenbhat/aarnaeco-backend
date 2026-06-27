@@ -116,7 +116,12 @@ func (m *middlewareManager) Recovery(log *zap.Logger) gin.HandlerFunc {
 // CORS adds secure headers and enables Cross-Origin Resource Sharing.
 func (m *middlewareManager) CORS() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		c.Header("Access-Control-Allow-Origin", "*")
+		origin := c.GetHeader("Origin")
+		if origin != "" {
+			c.Header("Access-Control-Allow-Origin", origin)
+		} else {
+			c.Header("Access-Control-Allow-Origin", "*")
+		}
 		c.Header("Access-Control-Allow-Methods", "POST, GET, OPTIONS, PUT, DELETE")
 		c.Header("Access-Control-Allow-Headers", "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization, accept, origin, Cache-Control, X-Requested-With, X-Request-ID")
 		c.Header("Access-Control-Expose-Headers", "Content-Length, Access-Control-Allow-Origin, X-Request-ID")
