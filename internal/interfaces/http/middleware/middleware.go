@@ -254,7 +254,7 @@ func (m *middlewareManager) RBAC(permissions ...string) gin.HandlerFunc {
 
 // RateLimiter implements an IP-based token-bucket rate limiter.
 type rateLimiter struct {
-	tokens int
+	tokens float64
 	last   time.Time
 	sync.Mutex
 }
@@ -271,7 +271,7 @@ func (m *middlewareManager) RateLimiter(rps int, burst int) gin.HandlerFunc {
 		lim, exists := limiters[ip]
 		if !exists {
 			lim = &rateLimiter{
-				tokens: burst,
+				tokens: float64(burst),
 				last:   time.Now(),
 			}
 			limiters[ip] = lim
@@ -286,18 +286,18 @@ func (m *middlewareManager) RateLimiter(rps int, burst int) gin.HandlerFunc {
 		lim.last = now
 
 		// Refill tokens
-		lim.tokens += int(elapsed.Seconds() * float64(rps))
-		if lim.tokens > burst {
-			lim.tokens = burst
+		lim.tokens += elapsed.Seconds() * float64(rps)
+		if lim.tokens > float64(burst) {
+			lim.tokens = float64(burst)
 		}
 
-		if lim.tokens < 1 {
+		if lim.tokens < 1.0 {
 			response.Error(c, http.StatusTooManyRequests, "Too many requests. Please try again later.", nil)
 			c.Abort()
 			return
 		}
 
-		lim.tokens--
+		lim.tokens -= 1.0
 		c.Next()
 	}
 }

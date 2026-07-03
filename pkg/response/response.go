@@ -4,6 +4,8 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/naren/b2b-backend/pkg/logger"
+	"go.uber.org/zap"
 )
 
 type APIResponse struct {
@@ -31,10 +33,14 @@ func Error(c *gin.Context, statusCode int, message string, errors interface{}) {
 }
 
 func InternalServerError(c *gin.Context, message string) {
-	if message == "" {
-		message = "Internal Server Error"
+	if logger.Log != nil {
+		if reqID, exists := c.Get("RequestID"); exists {
+			logger.Log.Error(message, zap.Any("request_id", reqID))
+		} else {
+			logger.Log.Error(message)
+		}
 	}
-	Error(c, http.StatusInternalServerError, message, nil)
+	Error(c, http.StatusInternalServerError, "An unexpected internal error occurred", nil)
 }
 
 func BadRequest(c *gin.Context, message string, errors interface{}) {

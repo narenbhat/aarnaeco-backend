@@ -5,6 +5,9 @@ import (
 	"go.uber.org/zap/zapcore"
 )
 
+// Log is a package-level global logger
+var Log *zap.Logger
+
 // NewLogger initializes a new production-ready Zap logger.
 func NewLogger(env string) (*zap.Logger, error) {
 	var config zap.Config
@@ -20,7 +23,11 @@ func NewLogger(env string) (*zap.Logger, error) {
 	config.OutputPaths = []string{"stdout"}
 	config.ErrorOutputPaths = []string{"stderr"}
 
-	return config.Build()
+	l, err := config.Build()
+	if err == nil {
+		Log = l
+	}
+	return l, err
 }
 
 // LogRequestFields represents standard request details for logging.
