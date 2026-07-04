@@ -21,12 +21,12 @@ import (
 )
 
 var (
-	ErrUserExists        = errors.New("user with this email already exists")
-	ErrInvalidCreds      = errors.New("invalid email or password")
-	ErrAccountLocked     = errors.New("account is temporarily locked due to too many failed attempts")
-	ErrUserNotVerified   = errors.New("email is not verified")
-	ErrUserInactive      = errors.New("account is deactivated")
-	ErrInvalidToken      = errors.New("invalid or expired token")
+	ErrUserExists         = errors.New("user with this email already exists")
+	ErrInvalidCreds       = errors.New("invalid email or password")
+	ErrAccountLocked      = errors.New("account is temporarily locked due to too many failed attempts")
+	ErrUserNotVerified    = errors.New("email is not verified")
+	ErrUserInactive       = errors.New("account is deactivated")
+	ErrInvalidToken       = errors.New("invalid or expired token")
 	ErrInvalidOldPassword = errors.New("incorrect old password")
 )
 
@@ -409,24 +409,25 @@ func mapToUserResponse(user *entities.User) *dto.UserResponse {
 	}
 
 	return &dto.UserResponse{
-		ID:          user.ID,
-		Email:       user.Email,
-		FirstName:   user.FirstName,
-		LastName:    user.LastName,
-		Roles:       roles,
-		Permissions: permissions,
-		ZoneIDs:     zoneIDs,
-		State:       user.State,
-		District:    user.District,
-		City:        user.City,
-		PinCode:     user.PinCode,
-		Address:     user.Address,
-		IsVerified:    user.IsVerified,
-		IsActive:      user.IsActive,
-		IsOnboarded:   user.IsOnboarded,
-		KycType:       user.KycType,
-		KycNumber:     user.KycNumber,
-		PayoutType:    user.PayoutType,
+		ID:               user.ID,
+		Email:            user.Email,
+		Phone:            user.Phone,
+		FirstName:        user.FirstName,
+		LastName:         user.LastName,
+		Roles:            roles,
+		Permissions:      permissions,
+		ZoneIDs:          zoneIDs,
+		State:            user.State,
+		District:         user.District,
+		City:             user.City,
+		PinCode:          user.PinCode,
+		Address:          user.Address,
+		IsVerified:       user.IsVerified,
+		IsActive:         user.IsActive,
+		IsOnboarded:      user.IsOnboarded,
+		KycType:          user.KycType,
+		KycNumber:        user.KycNumber,
+		PayoutType:       user.PayoutType,
 		PayoutAddress:    user.PayoutAddress,
 		CurrentLatitude:  user.CurrentLatitude,
 		CurrentLongitude: user.CurrentLongitude,

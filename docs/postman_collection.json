@@ -22,7 +22,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"email\": \"testuser@example.com\",\n    \"password\": \"UserPassword@2026\",\n    \"first_name\": \"John\",\n    \"last_name\": \"Doe\"\n}"
+							"raw": "{\n    \"email\": \"testuser@example.com\",\n    \"phone\": \"+1234567890\",\n    \"password\": \"UserPassword@2026\",\n    \"first_name\": \"John\",\n    \"last_name\": \"Doe\"\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/auth/register",
@@ -378,7 +378,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"email\": \"newadmin@b2b-backend.com\",\n    \"password\": \"AdminSecurePassword@2026\",\n    \"first_name\": \"New\",\n    \"last_name\": \"Admin\",\n    \"roles\": [\"ADMIN\"]\n}"
+							"raw": "{\n    \"email\": \"newadmin@b2b-backend.com\",\n    \"phone\": \"+1234567891\",\n    \"password\": \"AdminSecurePassword@2026\",\n    \"first_name\": \"New\",\n    \"last_name\": \"Admin\",\n    \"roles\": [\"ADMIN\"]\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/users",
@@ -405,7 +405,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"first_name\": \"JohnUpdated\",\n    \"last_name\": \"DoeUpdated\",\n    \"is_active\": true\n}"
+							"raw": "{\n    \"first_name\": \"JohnUpdated\",\n    \"last_name\": \"DoeUpdated\",\n    \"phone\": \"+1234567890\",\n    \"is_active\": true\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/users/353a2752-ae93-44b0-acf0-bc4eac71f31a",

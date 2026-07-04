@@ -50,6 +50,7 @@ type VerifyEmailRequest struct {
 // User DTOs
 type CreateUserRequest struct {
 	Email     string   `json:"email" binding:"required" validate:"required,email"`
+	Phone     string   `json:"phone" validate:"omitempty,max=20"`
 	Password  string   `json:"password" binding:"required" validate:"required,min=10,password_strength"`
 	FirstName string   `json:"first_name" binding:"required" validate:"required"`
 	LastName  string   `json:"last_name" binding:"required" validate:"required"`
@@ -63,22 +64,23 @@ type CreateUserRequest struct {
 }
 
 type UpdateUserRequest struct {
-	FirstName     string   `json:"first_name" validate:"omitempty,max=100"`
-	LastName      string   `json:"last_name" validate:"omitempty,max=100"`
-	IsActive      *bool    `json:"is_active" validate:"omitempty"`
-	IsVerified    *bool    `json:"is_verified" validate:"omitempty"`
-	IsOnboarded   *bool    `json:"is_onboarded" validate:"omitempty"`
-	Roles         []string `json:"roles" validate:"omitempty,min=1"`
-	ZoneIDs       []string `json:"zone_ids" validate:"omitempty"`
-	State         string   `json:"state" validate:"omitempty,max=100"`
-	District      string   `json:"district" validate:"omitempty,max=100"`
-	City          string   `json:"city" validate:"omitempty,max=100"`
-	PinCode       string   `json:"pincode" validate:"omitempty,max=20"`
-	Address       string   `json:"address" validate:"omitempty"`
-	KycType       string   `json:"kyc_type" validate:"omitempty,max=50"`
-	KycNumber     string   `json:"kyc_number" validate:"omitempty,max=100"`
-	PayoutType    string   `json:"payout_type" validate:"omitempty,max=50"`
-	PayoutAddress string   `json:"payout_address" validate:"omitempty,max=255"`
+	FirstName        string     `json:"first_name" validate:"omitempty,max=100"`
+	LastName         string     `json:"last_name" validate:"omitempty,max=100"`
+	Phone            string     `json:"phone" validate:"omitempty,max=20"`
+	IsActive         *bool      `json:"is_active" validate:"omitempty"`
+	IsVerified       *bool      `json:"is_verified" validate:"omitempty"`
+	IsOnboarded      *bool      `json:"is_onboarded" validate:"omitempty"`
+	Roles            []string   `json:"roles" validate:"omitempty,min=1"`
+	ZoneIDs          []string   `json:"zone_ids" validate:"omitempty"`
+	State            string     `json:"state" validate:"omitempty,max=100"`
+	District         string     `json:"district" validate:"omitempty,max=100"`
+	City             string     `json:"city" validate:"omitempty,max=100"`
+	PinCode          string     `json:"pincode" validate:"omitempty,max=20"`
+	Address          string     `json:"address" validate:"omitempty"`
+	KycType          string     `json:"kyc_type" validate:"omitempty,max=50"`
+	KycNumber        string     `json:"kyc_number" validate:"omitempty,max=100"`
+	PayoutType       string     `json:"payout_type" validate:"omitempty,max=50"`
+	PayoutAddress    string     `json:"payout_address" validate:"omitempty,max=255"`
 	CurrentLatitude  *float64   `json:"current_latitude" validate:"omitempty"`
 	CurrentLongitude *float64   `json:"current_longitude" validate:"omitempty"`
 	LicenseExpiry    *time.Time `json:"license_expiry" validate:"omitempty"`
@@ -86,29 +88,30 @@ type UpdateUserRequest struct {
 }
 
 type UserResponse struct {
-	ID            uuid.UUID  `json:"id"`
-	Email         string     `json:"email"`
-	FirstName     string     `json:"first_name"`
-	LastName      string     `json:"last_name"`
-	Roles         []string   `json:"roles"`
-	Permissions   []string   `json:"permissions"`
-	ZoneIDs       []string   `json:"zone_ids,omitempty"`
-	State         string     `json:"state,omitempty"`
-	District      string     `json:"district,omitempty"`
-	City          string     `json:"city,omitempty"`
-	PinCode       string     `json:"pincode,omitempty"`
-	Address       string     `json:"address,omitempty"`
-	IsVerified    bool       `json:"is_verified"`
-	IsActive      bool       `json:"is_active"`
-	IsOnboarded   bool       `json:"is_onboarded"`
-	KycType       string     `json:"kyc_type,omitempty"`
-	KycNumber     string     `json:"kyc_number,omitempty"`
-	PayoutType    string     `json:"payout_type,omitempty"`
-	PayoutAddress    string     `json:"payout_address,omitempty"`
-	CurrentLatitude  *float64   `json:"current_latitude,omitempty"`
-	CurrentLongitude *float64   `json:"current_longitude,omitempty"`
-	CreatedAt        time.Time  `json:"created_at"`
-	UpdatedAt     time.Time  `json:"updated_at"`
+	ID               uuid.UUID `json:"id"`
+	Email            string    `json:"email"`
+	Phone            string    `json:"phone,omitempty"`
+	FirstName        string    `json:"first_name"`
+	LastName         string    `json:"last_name"`
+	Roles            []string  `json:"roles"`
+	Permissions      []string  `json:"permissions"`
+	ZoneIDs          []string  `json:"zone_ids,omitempty"`
+	State            string    `json:"state,omitempty"`
+	District         string    `json:"district,omitempty"`
+	City             string    `json:"city,omitempty"`
+	PinCode          string    `json:"pincode,omitempty"`
+	Address          string    `json:"address,omitempty"`
+	IsVerified       bool      `json:"is_verified"`
+	IsActive         bool      `json:"is_active"`
+	IsOnboarded      bool      `json:"is_onboarded"`
+	KycType          string    `json:"kyc_type,omitempty"`
+	KycNumber        string    `json:"kyc_number,omitempty"`
+	PayoutType       string    `json:"payout_type,omitempty"`
+	PayoutAddress    string    `json:"payout_address,omitempty"`
+	CurrentLatitude  *float64  `json:"current_latitude,omitempty"`
+	CurrentLongitude *float64  `json:"current_longitude,omitempty"`
+	CreatedAt        time.Time `json:"created_at"`
+	UpdatedAt        time.Time `json:"updated_at"`
 }
 
 // Role DTOs
