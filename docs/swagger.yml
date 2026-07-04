@@ -28,6 +28,11 @@ paths:
                   type: string
                   format: email
                   example: user@example.com
+                phone:
+                  type: string
+                  maxLength: 20
+                  example: "+1234567890"
+                  description: Optional phone number (max 20 characters)
                 password:
                   type: string
                   format: password
@@ -181,6 +186,10 @@ paths:
                 email:
                   type: string
                   format: email
+                phone:
+                  type: string
+                  maxLength: 20
+                  description: Optional phone number (max 20 characters)
                 password:
                   type: string
                 first_name:
@@ -242,6 +251,10 @@ paths:
                   type: string
                 last_name:
                   type: string
+                phone:
+                  type: string
+                  maxLength: 20
+                  description: Optional phone number (max 20 characters)
                 is_active:
                   type: boolean
                 roles:
