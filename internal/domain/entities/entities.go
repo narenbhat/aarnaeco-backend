@@ -71,14 +71,14 @@ type RefreshToken struct {
 }
 
 type AuditLog struct {
-	ID        uuid.UUID `json:"id" gorm:"type:uuid;primaryKey;default:uuid_generate_v4()"`
+	ID        uuid.UUID  `json:"id" gorm:"type:uuid;primaryKey;default:uuid_generate_v4()"`
 	UserID    *uuid.UUID `json:"user_id" gorm:"type:uuid"`
-	Action    string    `json:"action" gorm:"type:varchar(100);not null"`
-	Endpoint  string    `json:"endpoint" gorm:"type:varchar(255);not null"`
-	IPAddress string    `json:"ip_address" gorm:"type:varchar(45);not null"`
-	UserAgent string    `json:"user_agent" gorm:"type:varchar(255);not null"`
-	Details   string    `json:"details" gorm:"type:jsonb"`
-	CreatedAt time.Time `json:"created_at" gorm:"type:timestamp with time zone;not null;default:CURRENT_TIMESTAMP"`
+	Action    string     `json:"action" gorm:"type:varchar(100);not null"`
+	Endpoint  string     `json:"endpoint" gorm:"type:varchar(255);not null"`
+	IPAddress string     `json:"ip_address" gorm:"type:varchar(45);not null"`
+	UserAgent string     `json:"user_agent" gorm:"type:varchar(255);not null"`
+	Details   string     `json:"details" gorm:"type:jsonb"`
+	CreatedAt time.Time  `json:"created_at" gorm:"type:timestamp with time zone;not null;default:CURRENT_TIMESTAMP"`
 }
 
 type PickupRequest struct {
@@ -168,7 +168,7 @@ type Dispute struct {
 	ExpectedVolume   float64        `json:"expected_volume" gorm:"type:numeric(10,2);not null"`
 	ActualVolume     float64        `json:"actual_volume" gorm:"type:numeric(10,2);not null"`
 	Discrepancy      float64        `json:"discrepancy" gorm:"type:numeric(10,2);not null"`
-	Status           string         `json:"status" gorm:"type:varchar(50);not null;default:'OPEN'"` // "OPEN", "RESOLVED", "ESCALATED"
+	Status           string         `json:"status" gorm:"type:varchar(50);not null;default:'OPEN'"`     // "OPEN", "RESOLVED", "ESCALATED"
 	Severity         string         `json:"severity" gorm:"type:varchar(50);not null;default:'MEDIUM'"` // "LOW", "MEDIUM", "HIGH"
 	ZoneID           *uuid.UUID     `json:"zone_id" gorm:"type:uuid"`
 	ResolutionNote   string         `json:"resolution_note" gorm:"type:text"`
@@ -183,8 +183,8 @@ type ZoneConfig struct {
 	Name           string         `json:"name" gorm:"type:varchar(100);not null;uniqueIndex"`
 	State          string         `json:"state" gorm:"type:varchar(100);not null;default:''"`
 	District       string         `json:"district" gorm:"type:varchar(100);not null;default:''"`
-	Cities         string         `json:"cities" gorm:"type:text"`   // JSON array of strings
-	PinCodes       string         `json:"pincodes" gorm:"type:text"` // JSON array of strings
+	Cities         string         `json:"cities" gorm:"type:text"`          // JSON array of strings
+	PinCodes       string         `json:"pincodes" gorm:"type:text"`        // JSON array of strings
 	BoundaryCoords string         `json:"boundary_coords" gorm:"type:text"` // JSON coordinates for polygon
 	OperatingHours string         `json:"operating_hours" gorm:"type:varchar(100);default:'09:00 - 18:00'"`
 	MinVolume      float64        `json:"min_volume" gorm:"type:numeric(10,2);default:10.00"`
@@ -196,31 +196,31 @@ type ZoneConfig struct {
 }
 
 type CollectorShift struct {
-	ID                 uuid.UUID      `json:"id" gorm:"type:uuid;primaryKey;default:uuid_generate_v4()"`
-	CollectorID        uuid.UUID      `json:"collector_id" gorm:"type:uuid;not null"`
-	StartedAt          time.Time      `json:"started_at" gorm:"type:timestamp with time zone;not null;default:CURRENT_TIMESTAMP"`
-	EndedAt            *time.Time     `json:"ended_at" gorm:"type:timestamp with time zone"`
-	ScaleCalibrated    bool           `json:"scale_calibrated" gorm:"type:boolean;not null;default:false"`
-	TestStripsQty      int            `json:"test_strips_qty" gorm:"type:integer;not null;default:0"`
-	ContainersLoaded   bool           `json:"containers_loaded" gorm:"type:boolean;not null;default:false"`
-	SafetyGearOK       bool           `json:"safety_gear_ok" gorm:"type:boolean;not null;default:false"`
-	FuelOK             bool           `json:"fuel_ok" gorm:"type:boolean;not null;default:false"`
-	BatteryOK          bool           `json:"battery_ok" gorm:"type:boolean;not null;default:false"`
-	CreatedAt          time.Time      `json:"created_at" gorm:"type:timestamp with time zone;not null;default:CURRENT_TIMESTAMP"`
-	DeletedAt          gorm.DeletedAt `json:"-" gorm:"index"`
+	ID               uuid.UUID      `json:"id" gorm:"type:uuid;primaryKey;default:uuid_generate_v4()"`
+	CollectorID      uuid.UUID      `json:"collector_id" gorm:"type:uuid;not null"`
+	StartedAt        time.Time      `json:"started_at" gorm:"type:timestamp with time zone;not null;default:CURRENT_TIMESTAMP"`
+	EndedAt          *time.Time     `json:"ended_at" gorm:"type:timestamp with time zone"`
+	ScaleCalibrated  bool           `json:"scale_calibrated" gorm:"type:boolean;not null;default:false"`
+	TestStripsQty    int            `json:"test_strips_qty" gorm:"type:integer;not null;default:0"`
+	ContainersLoaded bool           `json:"containers_loaded" gorm:"type:boolean;not null;default:false"`
+	SafetyGearOK     bool           `json:"safety_gear_ok" gorm:"type:boolean;not null;default:false"`
+	FuelOK           bool           `json:"fuel_ok" gorm:"type:boolean;not null;default:false"`
+	BatteryOK        bool           `json:"battery_ok" gorm:"type:boolean;not null;default:false"`
+	CreatedAt        time.Time      `json:"created_at" gorm:"type:timestamp with time zone;not null;default:CURRENT_TIMESTAMP"`
+	DeletedAt        gorm.DeletedAt `json:"-" gorm:"index"`
 }
 
 type CollectorIssue struct {
-	ID               uuid.UUID      `json:"id" gorm:"type:uuid;primaryKey;default:uuid_generate_v4()"`
-	PickupRequestID  uuid.UUID      `json:"pickup_request_id" gorm:"type:uuid;not null"`
-	CollectorID      uuid.UUID      `json:"collector_id" gorm:"type:uuid;not null"`
-	Category         string         `json:"category" gorm:"type:varchar(100);not null"`
-	Description      string         `json:"description" gorm:"type:text"`
-	PhotoURL         string         `json:"photo_url" gorm:"type:varchar(512)"`
-	Latitude         float64        `json:"latitude" gorm:"type:numeric(10,8)"`
-	Longitude        float64        `json:"longitude" gorm:"type:numeric(11,8)"`
-	CreatedAt        time.Time      `json:"created_at" gorm:"type:timestamp with time zone;not null;default:CURRENT_TIMESTAMP"`
-	DeletedAt        gorm.DeletedAt `json:"-" gorm:"index"`
+	ID              uuid.UUID      `json:"id" gorm:"type:uuid;primaryKey;default:uuid_generate_v4()"`
+	PickupRequestID uuid.UUID      `json:"pickup_request_id" gorm:"type:uuid;not null"`
+	CollectorID     uuid.UUID      `json:"collector_id" gorm:"type:uuid;not null"`
+	Category        string         `json:"category" gorm:"type:varchar(100);not null"`
+	Description     string         `json:"description" gorm:"type:text"`
+	PhotoURL        string         `json:"photo_url" gorm:"type:varchar(512)"`
+	Latitude        float64        `json:"latitude" gorm:"type:numeric(10,8)"`
+	Longitude       float64        `json:"longitude" gorm:"type:numeric(11,8)"`
+	CreatedAt       time.Time      `json:"created_at" gorm:"type:timestamp with time zone;not null;default:CURRENT_TIMESTAMP"`
+	DeletedAt       gorm.DeletedAt `json:"-" gorm:"index"`
 }
 
 type InboundDelivery struct {
@@ -275,17 +275,17 @@ type OutboundManifest struct {
 }
 
 type StockReconciliation struct {
-	ID               uuid.UUID      `json:"id" gorm:"type:uuid;primaryKey;default:uuid_generate_v4()"`
-	WarehouseID      uuid.UUID      `json:"warehouse_id" gorm:"type:uuid;not null"`
-	TankID           uuid.UUID      `json:"tank_id" gorm:"type:uuid;not null"`
-	SystemVolume     float64        `json:"system_volume" gorm:"type:numeric(10,2);not null"`
-	PhysicalVolume   float64        `json:"physical_volume" gorm:"type:numeric(10,2);not null"`
-	VarianceLiters   float64        `json:"variance_liters" gorm:"type:numeric(10,2);not null"`
-	VariancePct      float64        `json:"variance_pct" gorm:"type:numeric(5,2);not null"`
-	Status           string         `json:"status" gorm:"type:varchar(50);not null"` // WITHIN_TOLERANCE, DISCREPANCY_FLAGGED
-	OperatorID       uuid.UUID      `json:"operator_id" gorm:"type:uuid;not null"`
-	CreatedAt        time.Time      `json:"created_at" gorm:"type:timestamp with time zone;not null;default:CURRENT_TIMESTAMP"`
-	DeletedAt        gorm.DeletedAt `json:"-" gorm:"index"`
+	ID             uuid.UUID      `json:"id" gorm:"type:uuid;primaryKey;default:uuid_generate_v4()"`
+	WarehouseID    uuid.UUID      `json:"warehouse_id" gorm:"type:uuid;not null"`
+	TankID         uuid.UUID      `json:"tank_id" gorm:"type:uuid;not null"`
+	SystemVolume   float64        `json:"system_volume" gorm:"type:numeric(10,2);not null"`
+	PhysicalVolume float64        `json:"physical_volume" gorm:"type:numeric(10,2);not null"`
+	VarianceLiters float64        `json:"variance_liters" gorm:"type:numeric(10,2);not null"`
+	VariancePct    float64        `json:"variance_pct" gorm:"type:numeric(5,2);not null"`
+	Status         string         `json:"status" gorm:"type:varchar(50);not null"` // WITHIN_TOLERANCE, DISCREPANCY_FLAGGED
+	OperatorID     uuid.UUID      `json:"operator_id" gorm:"type:uuid;not null"`
+	CreatedAt      time.Time      `json:"created_at" gorm:"type:timestamp with time zone;not null;default:CURRENT_TIMESTAMP"`
+	DeletedAt      gorm.DeletedAt `json:"-" gorm:"index"`
 }
 
 type EmergencyIncident struct {
@@ -300,13 +300,13 @@ type EmergencyIncident struct {
 }
 
 type InterWarehouseTransfer struct {
-	ID             uuid.UUID      `json:"id" gorm:"type:uuid;primaryKey;default:uuid_generate_v4()"`
-	SourceTankID   uuid.UUID      `json:"source_tank_id" gorm:"type:uuid;not null"`
-	DestTankID     uuid.UUID      `json:"dest_tank_id" gorm:"type:uuid;not null"`
-	VolumeLiters   float64        `json:"volume_liters" gorm:"type:numeric(10,2);not null"`
-	VehicleNumber  string         `json:"vehicle_number" gorm:"type:varchar(50);not null"`
-	DriverName     string         `json:"driver_name" gorm:"type:varchar(100);not null"`
-	Status         string         `json:"status" gorm:"type:varchar(50);not null;default:'PENDING'"` // PENDING, TRANSIT, COMPLETED
-	CreatedAt      time.Time      `json:"created_at" gorm:"type:timestamp with time zone;not null;default:CURRENT_TIMESTAMP"`
-	DeletedAt      gorm.DeletedAt `json:"-" gorm:"index"`
+	ID            uuid.UUID      `json:"id" gorm:"type:uuid;primaryKey;default:uuid_generate_v4()"`
+	SourceTankID  uuid.UUID      `json:"source_tank_id" gorm:"type:uuid;not null"`
+	DestTankID    uuid.UUID      `json:"dest_tank_id" gorm:"type:uuid;not null"`
+	VolumeLiters  float64        `json:"volume_liters" gorm:"type:numeric(10,2);not null"`
+	VehicleNumber string         `json:"vehicle_number" gorm:"type:varchar(50);not null"`
+	DriverName    string         `json:"driver_name" gorm:"type:varchar(100);not null"`
+	Status        string         `json:"status" gorm:"type:varchar(50);not null;default:'PENDING'"` // PENDING, TRANSIT, COMPLETED
+	CreatedAt     time.Time      `json:"created_at" gorm:"type:timestamp with time zone;not null;default:CURRENT_TIMESTAMP"`
+	DeletedAt     gorm.DeletedAt `json:"-" gorm:"index"`
 }
