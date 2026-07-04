@@ -86,6 +86,7 @@ func (u *userUseCase) CreateUser(ctx context.Context, req dto.CreateUserRequest)
 		PasswordHash: string(hashed),
 		FirstName:    req.FirstName,
 		LastName:     req.LastName,
+		Phone:        req.Phone,
 		IsVerified:   true, // Admin-created users are auto-verified
 		IsActive:     true,
 		Roles:        assignedRoles,
@@ -118,6 +119,9 @@ func (u *userUseCase) UpdateUser(ctx context.Context, id uuid.UUID, req dto.Upda
 	}
 	if req.LastName != "" {
 		user.LastName = req.LastName
+	}
+	if req.Phone != "" {
+		user.Phone = req.Phone
 	}
 	if req.State != "" {
 		user.State = req.State

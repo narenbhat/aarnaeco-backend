@@ -411,6 +411,7 @@ func mapToUserResponse(user *entities.User) *dto.UserResponse {
 	return &dto.UserResponse{
 		ID:          user.ID,
 		Email:       user.Email,
+		Phone:       user.Phone,
 		FirstName:   user.FirstName,
 		LastName:    user.LastName,
 		Roles:       roles,

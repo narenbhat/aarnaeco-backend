@@ -50,6 +50,7 @@ type VerifyEmailRequest struct {
 // User DTOs
 type CreateUserRequest struct {
 	Email     string   `json:"email" binding:"required" validate:"required,email"`
+	Phone     string   `json:"phone" validate:"omitempty,max=20"`
 	Password  string   `json:"password" binding:"required" validate:"required,min=10,password_strength"`
 	FirstName string   `json:"first_name" binding:"required" validate:"required"`
 	LastName  string   `json:"last_name" binding:"required" validate:"required"`
@@ -65,6 +66,7 @@ type CreateUserRequest struct {
 type UpdateUserRequest struct {
 	FirstName     string   `json:"first_name" validate:"omitempty,max=100"`
 	LastName      string   `json:"last_name" validate:"omitempty,max=100"`
+	Phone         string   `json:"phone" validate:"omitempty,max=20"`
 	IsActive      *bool    `json:"is_active" validate:"omitempty"`
 	IsVerified    *bool    `json:"is_verified" validate:"omitempty"`
 	IsOnboarded   *bool    `json:"is_onboarded" validate:"omitempty"`
@@ -88,6 +90,7 @@ type UpdateUserRequest struct {
 type UserResponse struct {
 	ID            uuid.UUID  `json:"id"`
 	Email         string     `json:"email"`
+	Phone         string     `json:"phone,omitempty"`
 	FirstName     string     `json:"first_name"`
 	LastName      string     `json:"last_name"`
 	Roles         []string   `json:"roles"`

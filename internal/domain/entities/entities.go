@@ -10,6 +10,7 @@ import (
 type User struct {
 	ID                  uuid.UUID      `json:"id" gorm:"type:uuid;primaryKey;default:uuid_generate_v4()"`
 	Email               string         `json:"email" gorm:"type:varchar(255);unique;not null"`
+	Phone               string         `json:"phone" gorm:"type:varchar(20);unique"`
 	PasswordHash        string         `json:"-" gorm:"type:varchar(255);not null"`
 	FirstName           string         `json:"first_name" gorm:"type:varchar(100);not null"`
 	LastName            string         `json:"last_name" gorm:"type:varchar(100);not null"`
