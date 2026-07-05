@@ -2,6 +2,7 @@ package usecases
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -135,11 +136,13 @@ func (u *collectorUseCase) UpdateLocation(ctx context.Context, collectorID uuid.
 			_ = u.collectorRepo.CreateLocationLog(ctx, logEntry)
 
 			if u.broker != nil {
-				u.broker.Publish(pickupID, map[string]interface{}{
+				payloadMap := map[string]interface{}{
 					"latitude":  lat,
 					"longitude": lon,
 					"timestamp": time.Now().Format(time.RFC3339),
-				})
+				}
+				payloadBytes, _ := json.Marshal(payloadMap)
+				u.broker.Publish(pickupID, string(payloadBytes))
 			}
 		}
 	}

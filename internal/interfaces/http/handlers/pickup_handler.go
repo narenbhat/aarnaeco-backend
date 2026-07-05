@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
@@ -224,11 +225,13 @@ func (h *PickupHandler) StreamTracking(c *gin.Context) {
 
 	// Stream initial location if available in the database
 	if pickup.Collector != nil && pickup.Collector.CurrentLatitude != nil && pickup.Collector.CurrentLongitude != nil {
-		c.SSEvent("location", map[string]interface{}{
+		initialData := map[string]interface{}{
 			"latitude":  *pickup.Collector.CurrentLatitude,
 			"longitude": *pickup.Collector.CurrentLongitude,
 			"timestamp": time.Now().Format(time.RFC3339),
-		})
+		}
+		bytesData, _ := json.Marshal(initialData)
+		c.Writer.Write([]byte("data: " + string(bytesData) + "\n\n"))
 		c.Writer.Flush()
 	}
 
@@ -242,7 +245,7 @@ func (h *PickupHandler) StreamTracking(c *gin.Context) {
 			if !ok {
 				return
 			}
-			c.SSEvent("location", data)
+			c.Writer.Write([]byte("data: " + data + "\n\n"))
 			c.Writer.Flush()
 		}
 	}

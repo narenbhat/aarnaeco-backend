@@ -22,6 +22,8 @@ func SetupRoutes(
 	communityHandler *handlers.CommunityHandler,
 	warehouseHandler *handlers.WarehouseHandler,
 	donorHandler *handlers.DonorHandler,
+	payoutHandler *handlers.PayoutHandler,
+	pricingHandler *handlers.PricingHandler,
 ) {
 	// Root and Health Check
 	router.GET("/healthz", func(c *gin.Context) {
@@ -234,6 +236,25 @@ func SetupRoutes(
 		donor.Use(mw.Auth())
 		{
 			donor.GET("/esg", donorHandler.GetESGReport)
+		}
+		// ----------------------------------------------------
+		// Payouts Routes (Authenticated)
+		// ----------------------------------------------------
+		payouts := v1.Group("/payouts")
+		payouts.Use(mw.Auth())
+		{
+			payouts.GET("", payoutHandler.ListPayouts)
+			payouts.POST("", mw.RBAC("MANAGE_PAYOUTS", "CREATE_PAYOUT"), payoutHandler.CreatePayout)
+		}
+
+		// ----------------------------------------------------
+		// Pricing Routes (Authenticated)
+		// ----------------------------------------------------
+		pricing := v1.Group("/pricing")
+		pricing.Use(mw.Auth())
+		{
+			pricing.GET("", pricingHandler.GetPricingConfigs)
+			pricing.PUT("", mw.RBAC("MANAGE_PRICING", "SUPER_ADMIN", "ADMIN"), pricingHandler.UpdatePricingConfigs)
 		}
 	}
 }

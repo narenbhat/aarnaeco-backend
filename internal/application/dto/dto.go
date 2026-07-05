@@ -275,3 +275,8 @@ type AuctionLotResponse struct {
 	CreatedAt   time.Time     `json:"created_at"`
 	UpdatedAt   time.Time     `json:"updated_at"`
 }
+
+type PricingConfigDTO struct {
+	Grade     string  `json:"grade" binding:"required"`
+	PricePerL float64 `json:"price_per_l" binding:"required"`
+}

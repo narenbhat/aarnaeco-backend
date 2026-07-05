@@ -63,6 +63,7 @@ type PickupRequestRepository interface {
 	FindByZoneIDs(ctx context.Context, zoneIDs []uuid.UUID, page, limit int, status string) ([]*entities.PickupRequest, int64, error)
 	FindByCollectorOrZonePending(ctx context.Context, collectorID uuid.UUID, zoneIDs []uuid.UUID, page, limit int, status string) ([]*entities.PickupRequest, int64, error)
 	FindAllPricingConfigs(ctx context.Context) ([]*entities.PricingConfig, error)
+	UpdatePricingConfig(ctx context.Context, config *entities.PricingConfig) error
 }
 
 type TankRepository interface {
@@ -150,4 +151,11 @@ type ZoneRepository interface {
 	GetRequestsByZones(ctx context.Context, zoneUUIDs []uuid.UUID, jailed bool) ([]entities.PickupRequest, error)
 	BulkApproveRequests(ctx context.Context, reqIDs []string, zoneUUIDs []uuid.UUID, jailed bool) error
 	HandleRequestAction(ctx context.Context, reqID uuid.UUID, action string, collectorID *string, zoneUUIDs []uuid.UUID, jailed bool) (*entities.PickupRequest, error)
+}
+
+type PayoutRepository interface {
+	Create(ctx context.Context, payout *entities.PayoutTransaction) error
+	FindByID(ctx context.Context, id uuid.UUID) (*entities.PayoutTransaction, error)
+	FindAll(ctx context.Context, donorID *uuid.UUID, page, limit int) ([]*entities.PayoutTransaction, int64, error)
+	Update(ctx context.Context, payout *entities.PayoutTransaction) error
 }

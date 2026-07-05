@@ -501,6 +501,13 @@ func (r *postgresPickupRequestRepository) FindAllPricingConfigs(ctx context.Cont
 	return configs, err
 }
 
+func (r *postgresPickupRequestRepository) UpdatePricingConfig(ctx context.Context, config *entities.PricingConfig) error {
+	return r.db.WithContext(ctx).Exec(
+		"INSERT INTO pricing_configs (grade, price_per_l, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP) ON CONFLICT (grade) DO UPDATE SET price_per_l = EXCLUDED.price_per_l, updated_at = CURRENT_TIMESTAMP",
+		config.Grade, config.PricePerL,
+	).Error
+}
+
 // Tank Repository Implementation
 type postgresTankRepository struct {
 	db *gorm.DB

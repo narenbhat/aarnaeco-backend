@@ -6,28 +6,28 @@ import (
 
 type LocationBroker struct {
 	mu        sync.RWMutex
-	listeners map[string]map[chan map[string]interface{}]bool
+	listeners map[string]map[chan string]bool
 }
 
 func NewLocationBroker() *LocationBroker {
 	return &LocationBroker{
-		listeners: make(map[string]map[chan map[string]interface{}]bool),
+		listeners: make(map[string]map[chan string]bool),
 	}
 }
 
-func (b *LocationBroker) Subscribe(pickupID string) chan map[string]interface{} {
+func (b *LocationBroker) Subscribe(pickupID string) chan string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
-	ch := make(chan map[string]interface{}, 10)
+	ch := make(chan string, 10)
 	if _, exists := b.listeners[pickupID]; !exists {
-		b.listeners[pickupID] = make(map[chan map[string]interface{}]bool)
+		b.listeners[pickupID] = make(map[chan string]bool)
 	}
 	b.listeners[pickupID][ch] = true
 	return ch
 }
 
-func (b *LocationBroker) Unsubscribe(pickupID string, ch chan map[string]interface{}) {
+func (b *LocationBroker) Unsubscribe(pickupID string, ch chan string) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
@@ -40,7 +40,7 @@ func (b *LocationBroker) Unsubscribe(pickupID string, ch chan map[string]interfa
 	}
 }
 
-func (b *LocationBroker) Publish(pickupID string, data map[string]interface{}) {
+func (b *LocationBroker) Publish(pickupID string, data string) {
 	b.mu.RLock()
 	defer b.mu.RUnlock()
 

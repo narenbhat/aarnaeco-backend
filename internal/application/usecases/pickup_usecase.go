@@ -25,6 +25,8 @@ type PickupUseCase interface {
 	UpdatePickupStatus(ctx context.Context, id uuid.UUID, userID uuid.UUID, roles []string, req dto.UpdatePickupStatusRequest) (*dto.PickupRequestResponse, error)
 	GetPickupByID(ctx context.Context, id uuid.UUID) (*dto.PickupRequestResponse, error)
 	GetPickupRequests(ctx context.Context, userID uuid.UUID, roles []string, page, limit int, status string) ([]*dto.PickupRequestResponse, int64, error)
+	GetPricingConfigs(ctx context.Context) ([]*entities.PricingConfig, error)
+	UpdatePricingConfigs(ctx context.Context, configs []dto.PricingConfigDTO) error
 }
 
 type pickupUseCase struct {
@@ -53,6 +55,24 @@ func (u *pickupUseCase) RefreshPricing() {
 			u.pricingCache[c.Grade] = c.PricePerL
 		}
 	}
+}
+
+func (u *pickupUseCase) GetPricingConfigs(ctx context.Context) ([]*entities.PricingConfig, error) {
+	return u.pickupRepo.FindAllPricingConfigs(ctx)
+}
+
+func (u *pickupUseCase) UpdatePricingConfigs(ctx context.Context, configs []dto.PricingConfigDTO) error {
+	for _, dtoConfig := range configs {
+		config := &entities.PricingConfig{
+			Grade:     dtoConfig.Grade,
+			PricePerL: dtoConfig.PricePerL,
+		}
+		if err := u.pickupRepo.UpdatePricingConfig(ctx, config); err != nil {
+			return err
+		}
+	}
+	u.RefreshPricing()
+	return nil
 }
 
 func (u *pickupUseCase) CreatePickupRequest(ctx context.Context, donorID uuid.UUID, req dto.CreatePickupRequest) (*dto.PickupRequestResponse, error) {

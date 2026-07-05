@@ -334,3 +334,17 @@ type PricingConfig struct {
 	PricePerL float64   `json:"price_per_l" gorm:"type:numeric(10,2);not null"`
 	UpdatedAt time.Time `json:"updated_at" gorm:"type:timestamp with time zone;not null;default:CURRENT_TIMESTAMP"`
 }
+
+type PayoutTransaction struct {
+	ID                   uuid.UUID      `json:"id" gorm:"type:uuid;primaryKey;default:uuid_generate_v4()"`
+	DonorID              uuid.UUID      `json:"donor_id" gorm:"type:uuid;not null"`
+	PickupRequestID      *uuid.UUID     `json:"pickup_request_id" gorm:"type:uuid"`
+	Amount               float64        `json:"amount" gorm:"type:numeric(10,2);not null"`
+	PaymentGateway       string         `json:"payment_gateway" gorm:"type:varchar(50);not null"`
+	TransactionReference string         `json:"transaction_reference" gorm:"type:varchar(255);uniqueIndex;not null"`
+	Status               string         `json:"status" gorm:"type:varchar(50);not null;default:'PENDING'"`
+	CompletedAt          *time.Time     `json:"completed_at"`
+	CreatedAt            time.Time      `json:"created_at" gorm:"type:timestamp with time zone;not null;default:CURRENT_TIMESTAMP"`
+	UpdatedAt            time.Time      `json:"updated_at" gorm:"type:timestamp with time zone;not null;default:CURRENT_TIMESTAMP"`
+	DeletedAt            gorm.DeletedAt `json:"-" gorm:"index"`
+}

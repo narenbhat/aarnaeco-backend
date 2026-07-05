@@ -168,9 +168,11 @@ func TestIntegration_RegisterAndLoginFlow(t *testing.T) {
 	communityHandler := handlers.NewCommunityHandler(usecases.NewCommunityUseCase(nil, nil, nil))
 	warehouseHandler := handlers.NewWarehouseHandler(usecases.NewWarehouseUseCase(nil, nil))
 	donorHandler := handlers.NewDonorHandler(usecases.NewDonorUseCase(nil))
+	payoutHandler := handlers.NewPayoutHandler(usecases.NewPayoutUseCase(nil))
+	pricingHandler := handlers.NewPricingHandler(nil)
 
 	// Register Routes
-	routes.SetupRoutes(router, mw, authHandler, userHandler, roleHandler, pickupHandler, tankHandler, auctionHandler, zoneHandler, collectorHandler, communityHandler, warehouseHandler, donorHandler)
+	routes.SetupRoutes(router, mw, authHandler, userHandler, roleHandler, pickupHandler, tankHandler, auctionHandler, zoneHandler, collectorHandler, communityHandler, warehouseHandler, donorHandler, payoutHandler, pricingHandler)
 
 	// 1. Test Register Endpoint
 	regReq := dto.RegisterRequest{

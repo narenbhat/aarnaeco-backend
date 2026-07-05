@@ -116,6 +116,12 @@ func main() {
 	donorUseCase := usecases.NewDonorUseCase(pickupRepo)
 	donorHandler := handlers.NewDonorHandler(donorUseCase)
 
+	payoutRepo := repository.NewPostgresPayoutRepository(db)
+	payoutUseCase := usecases.NewPayoutUseCase(payoutRepo)
+	payoutHandler := handlers.NewPayoutHandler(payoutUseCase)
+
+	pricingHandler := handlers.NewPricingHandler(pickupUseCase)
+
 	// 12. Setup Gin HTTP Router
 	if cfg.AppEnv == "production" {
 		gin.SetMode(gin.ReleaseMode)
@@ -133,7 +139,7 @@ func main() {
 	router.Static("/uploads", "./uploads")
 
 	// Register REST Endpoints
-	routes.SetupRoutes(router, mw, authHandler, userHandler, roleHandler, pickupHandler, tankHandler, auctionHandler, zoneHandler, collectorHandler, communityHandler, warehouseHandler, donorHandler)
+	routes.SetupRoutes(router, mw, authHandler, userHandler, roleHandler, pickupHandler, tankHandler, auctionHandler, zoneHandler, collectorHandler, communityHandler, warehouseHandler, donorHandler, payoutHandler, pricingHandler)
 
 	// 13. Create HTTP Server
 	srv := &http.Server{
