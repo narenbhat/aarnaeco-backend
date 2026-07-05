@@ -151,8 +151,8 @@ func TestIntegration_RegisterAndLoginFlow(t *testing.T) {
 	customValidator := validator.NewCustomValidator()
 
 	authUseCase := usecases.NewAuthUseCase(userRepo, roleRepo, tokenRepo, cacheSvc, emailSvc, jwtGen, cfg)
-	userUseCase := usecases.NewUserUseCase(userRepo, roleRepo)
-	roleUseCase := usecases.NewRoleUseCase(roleRepo, nil, auditRepo)
+	userUseCase := usecases.NewUserUseCase(userRepo, roleRepo, nil)
+	roleUseCase := usecases.NewRoleUseCase(roleRepo, nil, auditRepo, nil)
 
 	mw := middleware.NewMiddlewareManager(jwtGen, userRepo, cacheSvc, auditRepo)
 

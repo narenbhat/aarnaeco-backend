@@ -15,6 +15,7 @@ import (
 	"github.com/naren/b2b-backend/internal/infrastructure/cache"
 	"github.com/naren/b2b-backend/internal/infrastructure/database"
 	"github.com/naren/b2b-backend/internal/infrastructure/email"
+	"github.com/redis/go-redis/v9"
 	"github.com/naren/b2b-backend/internal/infrastructure/pubsub"
 	"github.com/naren/b2b-backend/internal/infrastructure/repository"
 	"github.com/naren/b2b-backend/internal/interfaces/http/handlers"
@@ -82,9 +83,14 @@ func main() {
 	auctionRepo := repository.NewPostgresAuctionLotRepository(db)
 
 	// 9. Initialize Use Case Layer (Business Logic Orchestrators)
+	var rClient *redis.Client
+	if redisCache != nil {
+		rClient = redisCache.GetRedisClient()
+	}
+	
 	authUseCase := usecases.NewAuthUseCase(userRepo, roleRepo, tokenRepo, redisCache, emailService, jwtGenerator, cfg)
-	userUseCase := usecases.NewUserUseCase(userRepo, roleRepo)
-	roleUseCase := usecases.NewRoleUseCase(roleRepo, permRepo, auditRepo)
+	userUseCase := usecases.NewUserUseCase(userRepo, roleRepo, rClient)
+	roleUseCase := usecases.NewRoleUseCase(roleRepo, permRepo, auditRepo, rClient)
 	pickupUseCase := usecases.NewPickupUseCase(pickupRepo, userRepo)
 	tankUseCase := usecases.NewTankUseCase(tankRepo)
 	auctionUseCase := usecases.NewAuctionUseCase(auctionRepo)

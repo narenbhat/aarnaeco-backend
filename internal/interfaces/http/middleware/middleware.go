@@ -223,14 +223,6 @@ func (m *middlewareManager) RBAC(permissions ...string) gin.HandlerFunc {
 			return
 		}
 
-		// Fetch complete user with roles & permissions to verify RBAC
-		user, err := m.userRepo.FindByID(c.Request.Context(), userID)
-		if err != nil || user == nil {
-			response.Unauthorized(c, "User profile not found")
-			c.Abort()
-			return
-		}
-
 		userRoles, _ := c.Get("Roles")
 		rolesSlice, ok := userRoles.([]string)
 		
@@ -240,11 +232,54 @@ func (m *middlewareManager) RBAC(permissions ...string) gin.HandlerFunc {
 			return
 		}
 
-		// Compile list of permissions the user has
+		ctx := c.Request.Context()
+		redisKey := fmt.Sprintf("user:%s:permissions", userID.String())
+
+		var client *redis.Client
+		if m.cache != nil {
+			client = m.cache.GetRedisClient()
+		}
+
 		userPermissions := make(map[string]bool)
-		for _, role := range user.Roles {
-			for _, perm := range role.Permissions {
-				userPermissions[perm.Name] = true
+		cacheHit := false
+
+		if client != nil {
+			val, err := client.Get(ctx, redisKey).Result()
+			if err == nil {
+				var perms []string
+				if json.Unmarshal([]byte(val), &perms) == nil {
+					for _, p := range perms {
+						userPermissions[p] = true
+					}
+					cacheHit = true
+				}
+			}
+		}
+
+		if !cacheHit {
+			// Fetch complete user with roles & permissions to verify RBAC
+			user, err := m.userRepo.FindByID(ctx, userID)
+			if err != nil || user == nil {
+				response.Unauthorized(c, "User profile not found")
+				c.Abort()
+				return
+			}
+
+			// Compile list of permissions the user has
+			var permsList []string
+			for _, role := range user.Roles {
+				for _, perm := range role.Permissions {
+					if !userPermissions[perm.Name] {
+						userPermissions[perm.Name] = true
+						permsList = append(permsList, perm.Name)
+					}
+				}
+			}
+
+			if client != nil {
+				if permBytes, err := json.Marshal(permsList); err == nil {
+					client.Set(ctx, redisKey, permBytes, 10*time.Minute)
+				}
 			}
 		}
 
@@ -278,7 +313,19 @@ var limiters sync.Map
 
 func (m *middlewareManager) RateLimiter(rps int, burst int) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		ip := c.ClientIP()
+		var limiterKey string
+		if userIDVal, exists := c.Get("UserID"); exists {
+			if id, ok := userIDVal.(uuid.UUID); ok {
+				limiterKey = "ratelimit:user:" + id.String()
+			} else if idStr, ok := userIDVal.(string); ok {
+				limiterKey = "ratelimit:user:" + idStr
+			}
+		}
+		
+		if limiterKey == "" {
+			ip := c.ClientIP()
+			limiterKey = "ratelimit:ip:" + ip
+		}
 
 		var client *redis.Client
 		if m.cache != nil {
@@ -286,18 +333,17 @@ func (m *middlewareManager) RateLimiter(rps int, burst int) gin.HandlerFunc {
 		}
 
 		if client != nil {
-			key := "ratelimit:" + ip
 			now := time.Now().UnixMilli()
 			windowMs := int64(1000)
 
 			pipe := client.Pipeline()
 			ctx := c.Request.Context()
 
-			pipe.ZRemRangeByScore(ctx, key, "-inf", fmt.Sprintf("%d", now-windowMs))
-			countCmd := pipe.ZCard(ctx, key)
+			pipe.ZRemRangeByScore(ctx, limiterKey, "-inf", fmt.Sprintf("%d", now-windowMs))
+			countCmd := pipe.ZCard(ctx, limiterKey)
 			member := fmt.Sprintf("%d-%s", now, uuid.New().String())
-			pipe.ZAdd(ctx, key, redis.Z{Score: float64(now), Member: member})
-			pipe.Expire(ctx, key, time.Duration(windowMs)*time.Millisecond)
+			pipe.ZAdd(ctx, limiterKey, redis.Z{Score: float64(now), Member: member})
+			pipe.Expire(ctx, limiterKey, time.Duration(windowMs)*time.Millisecond)
 
 			_, err := pipe.Exec(ctx)
 			if err == nil {
@@ -311,7 +357,7 @@ func (m *middlewareManager) RateLimiter(rps int, burst int) gin.HandlerFunc {
 			}
 		}
 
-		val, _ := limiters.LoadOrStore(ip, &rateLimiter{
+		val, _ := limiters.LoadOrStore(limiterKey, &rateLimiter{
 			tokens: float64(burst),
 			last:   time.Now(),
 		})

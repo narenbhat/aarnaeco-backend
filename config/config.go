@@ -26,7 +26,9 @@ type Config struct {
 	SMTPUser           string        `mapstructure:"SMTP_USER"`
 	SMTPPassword       string        `mapstructure:"SMTP_PASSWORD"`
 	SMTPSender         string        `mapstructure:"SMTP_SENDER"`
-	DisableAutoMigrate bool          `mapstructure:"DISABLE_AUTO_MIGRATE"`
+	DisableAutoMigrate   bool          `mapstructure:"DISABLE_AUTO_MIGRATE"`
+	DBMaxOpenConns       int           `mapstructure:"DB_MAX_OPEN_CONNS"`
+	DBMaxIdleConns       int           `mapstructure:"DB_MAX_IDLE_CONNS"`
 }
 
 func LoadConfig(path string) (*Config, error) {
@@ -39,6 +41,7 @@ func LoadConfig(path string) (*Config, error) {
 		"APP_ENV", "PORT", "DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD", "DB_SSLMODE",
 		"REDIS_HOST", "REDIS_PORT", "REDIS_PASSWORD", "JWT_SECRET", "JWT_EXPIRY", "REFRESH_TOKEN_EXPIRY",
 		"SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "SMTP_SENDER", "DISABLE_AUTO_MIGRATE",
+		"DB_MAX_OPEN_CONNS", "DB_MAX_IDLE_CONNS",
 	}
 	for _, key := range keys {
 		_ = viper.BindEnv(key)
@@ -52,6 +55,8 @@ func LoadConfig(path string) (*Config, error) {
 	viper.SetDefault("JWT_EXPIRY", "15m")
 	viper.SetDefault("REFRESH_TOKEN_EXPIRY", "168h")
 	viper.SetDefault("DB_SSLMODE", "disable")
+	viper.SetDefault("DB_MAX_OPEN_CONNS", 100)
+	viper.SetDefault("DB_MAX_IDLE_CONNS", 10)
 
 	if err := viper.ReadInConfig(); err != nil {
 		// It's okay if .env file does not exist, it might load from OS env vars

@@ -10,6 +10,7 @@ import (
 	"github.com/naren/b2b-backend/internal/application/dto"
 	"github.com/naren/b2b-backend/internal/domain/entities"
 	"github.com/naren/b2b-backend/internal/domain/repositories"
+	"github.com/redis/go-redis/v9"
 )
 
 var (
@@ -29,20 +30,23 @@ type RoleUseCase interface {
 }
 
 type roleUseCase struct {
-	roleRepo  repositories.RoleRepository
-	permRepo  repositories.PermissionRepository
-	auditRepo repositories.AuditLogRepository
+	roleRepo    repositories.RoleRepository
+	permRepo    repositories.PermissionRepository
+	auditRepo   repositories.AuditLogRepository
+	redisClient *redis.Client
 }
 
 func NewRoleUseCase(
 	roleRepo repositories.RoleRepository,
 	permRepo repositories.PermissionRepository,
 	auditRepo repositories.AuditLogRepository,
+	redisClient *redis.Client,
 ) RoleUseCase {
 	return &roleUseCase{
-		roleRepo:  roleRepo,
-		permRepo:  permRepo,
-		auditRepo: auditRepo,
+		roleRepo:    roleRepo,
+		permRepo:    permRepo,
+		auditRepo:   auditRepo,
+		redisClient: redisClient,
 	}
 }
 
@@ -107,6 +111,24 @@ func (u *roleUseCase) UpdateRole(ctx context.Context, id uuid.UUID, req dto.Upda
 
 	if err := u.roleRepo.Update(ctx, role); err != nil {
 		return nil, err
+	}
+
+	if u.redisClient != nil {
+		var cursor uint64
+		for {
+			var keys []string
+			var err error
+			keys, cursor, err = u.redisClient.Scan(ctx, cursor, "user:*:permissions", 100).Result()
+			if err != nil {
+				break
+			}
+			if len(keys) > 0 {
+				u.redisClient.Del(ctx, keys...)
+			}
+			if cursor == 0 {
+				break
+			}
+		}
 	}
 
 	return mapToRoleResponse(role), nil

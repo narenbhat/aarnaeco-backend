@@ -11,6 +11,7 @@ import (
 	"github.com/naren/b2b-backend/internal/application/dto"
 	"github.com/naren/b2b-backend/internal/domain/entities"
 	"github.com/naren/b2b-backend/internal/domain/repositories"
+	"github.com/redis/go-redis/v9"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -28,14 +29,16 @@ type UserUseCase interface {
 }
 
 type userUseCase struct {
-	userRepo repositories.UserRepository
-	roleRepo repositories.RoleRepository
+	userRepo    repositories.UserRepository
+	roleRepo    repositories.RoleRepository
+	redisClient *redis.Client
 }
 
-func NewUserUseCase(userRepo repositories.UserRepository, roleRepo repositories.RoleRepository) UserUseCase {
+func NewUserUseCase(userRepo repositories.UserRepository, roleRepo repositories.RoleRepository, redisClient *redis.Client) UserUseCase {
 	return &userUseCase{
-		userRepo: userRepo,
-		roleRepo: roleRepo,
+		userRepo:    userRepo,
+		roleRepo:    roleRepo,
+		redisClient: redisClient,
 	}
 }
 
@@ -223,6 +226,10 @@ func (u *userUseCase) UpdateUser(ctx context.Context, id uuid.UUID, req dto.Upda
 	updatedUser, err := u.userRepo.FindByID(ctx, id)
 	if err != nil {
 		return nil, err
+	}
+
+	if u.redisClient != nil {
+		u.redisClient.Del(ctx, fmt.Sprintf("user:%s:permissions", id.String()))
 	}
 
 	return mapToUserResponse(updatedUser), nil
