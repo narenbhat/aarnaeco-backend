@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/naren/b2b-backend/internal/domain/entities"
@@ -78,4 +79,31 @@ type AuctionLotRepository interface {
 	FindAll(ctx context.Context, status string) ([]*entities.AuctionLot, error)
 	CreateBid(ctx context.Context, bid *entities.Bid) error
 	FindBidsByLotID(ctx context.Context, lotID uuid.UUID) ([]*entities.Bid, error)
+}
+
+type RankRow struct {
+	DonorID     uuid.UUID
+	TotalVolume float64
+}
+
+type LeaderboardRow struct {
+	ID          uuid.UUID
+	FirstName   string
+	LastName    string
+	City        string
+	TotalVolume float64
+}
+
+type StreamRawRow struct {
+	ID           uuid.UUID
+	ActualVolume float64
+	UpdatedAt    time.Time
+	FirstName    string
+	LastName     string
+}
+
+type CommunityRepository interface {
+	GetRankRows(ctx context.Context, city string) ([]RankRow, error)
+	GetLeaderboard(ctx context.Context, city string, limit int) ([]LeaderboardRow, error)
+	GetStream(ctx context.Context, city string, limit int) ([]StreamRawRow, error)
 }
