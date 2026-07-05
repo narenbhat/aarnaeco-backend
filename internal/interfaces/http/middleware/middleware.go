@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -17,6 +19,7 @@ import (
 	"github.com/naren/b2b-backend/internal/infrastructure/cache"
 	"github.com/naren/b2b-backend/pkg/jwt"
 	"github.com/naren/b2b-backend/pkg/response"
+	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 )
 
@@ -115,12 +118,24 @@ func (m *middlewareManager) Recovery(log *zap.Logger) gin.HandlerFunc {
 
 // CORS adds secure headers and enables Cross-Origin Resource Sharing.
 func (m *middlewareManager) CORS() gin.HandlerFunc {
+	allowedEnv := os.Getenv("ALLOWED_ORIGINS")
+	if allowedEnv == "" {
+		allowedEnv = "http://localhost:5173,http://localhost:3000"
+	}
+	originsList := strings.Split(allowedEnv, ",")
+	allowedOrigins := make(map[string]bool)
+	for _, o := range originsList {
+		allowedOrigins[strings.TrimSpace(o)] = true
+	}
+
 	return func(c *gin.Context) {
 		origin := c.GetHeader("Origin")
 		if origin != "" {
+			if !allowedOrigins[origin] {
+				c.AbortWithStatus(http.StatusForbidden)
+				return
+			}
 			c.Header("Access-Control-Allow-Origin", origin)
-		} else {
-			c.Header("Access-Control-Allow-Origin", "*")
 		}
 		c.Header("Access-Control-Allow-Methods", "POST, GET, OPTIONS, PUT, DELETE")
 		c.Header("Access-Control-Allow-Headers", "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization, accept, origin, Cache-Control, X-Requested-With, X-Request-ID")
@@ -259,24 +274,48 @@ type rateLimiter struct {
 	sync.Mutex
 }
 
-var (
-	limiters   = make(map[string]*rateLimiter)
-	limitMutex sync.Mutex
-)
+var limiters sync.Map
 
 func (m *middlewareManager) RateLimiter(rps int, burst int) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		ip := c.ClientIP()
-		limitMutex.Lock()
-		lim, exists := limiters[ip]
-		if !exists {
-			lim = &rateLimiter{
-				tokens: float64(burst),
-				last:   time.Now(),
-			}
-			limiters[ip] = lim
+
+		var client *redis.Client
+		if m.cache != nil {
+			client = m.cache.GetRedisClient()
 		}
-		limitMutex.Unlock()
+
+		if client != nil {
+			key := "ratelimit:" + ip
+			now := time.Now().UnixMilli()
+			windowMs := int64(1000)
+
+			pipe := client.Pipeline()
+			ctx := c.Request.Context()
+
+			pipe.ZRemRangeByScore(ctx, key, "-inf", fmt.Sprintf("%d", now-windowMs))
+			countCmd := pipe.ZCard(ctx, key)
+			member := fmt.Sprintf("%d-%s", now, uuid.New().String())
+			pipe.ZAdd(ctx, key, redis.Z{Score: float64(now), Member: member})
+			pipe.Expire(ctx, key, time.Duration(windowMs)*time.Millisecond)
+
+			_, err := pipe.Exec(ctx)
+			if err == nil {
+				if countCmd.Val() >= int64(burst) {
+					response.Error(c, http.StatusTooManyRequests, "Too many requests. Please try again later.", nil)
+					c.Abort()
+					return
+				}
+				c.Next()
+				return
+			}
+		}
+
+		val, _ := limiters.LoadOrStore(ip, &rateLimiter{
+			tokens: float64(burst),
+			last:   time.Now(),
+		})
+		lim := val.(*rateLimiter)
 
 		lim.Lock()
 		defer lim.Unlock()

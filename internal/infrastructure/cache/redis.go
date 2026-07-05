@@ -12,11 +12,17 @@ import (
 type TokenBlacklistCache interface {
 	BlacklistToken(ctx context.Context, token string, expiration time.Duration) error
 	IsTokenBlacklisted(ctx context.Context, token string) (bool, error)
+	GetRedisClient() *redis.Client
 }
 
 type redisCache struct {
 	client *redis.Client
 }
+
+func (r *redisCache) GetRedisClient() *redis.Client {
+	return r.client
+}
+
 
 func NewRedisCache(cfg *config.Config) (TokenBlacklistCache, error) {
 	client := redis.NewClient(&redis.Options{
