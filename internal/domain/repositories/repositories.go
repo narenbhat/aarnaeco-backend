@@ -107,3 +107,15 @@ type CommunityRepository interface {
 	GetLeaderboard(ctx context.Context, city string, limit int) ([]LeaderboardRow, error)
 	GetStream(ctx context.Context, city string, limit int) ([]StreamRawRow, error)
 }
+
+type CollectorRepository interface {
+	EndActiveShift(ctx context.Context, collectorID uuid.UUID) error
+	CreateShift(ctx context.Context, shift *entities.CollectorShift) error
+	GetActiveShift(ctx context.Context, collectorID uuid.UUID) (*entities.CollectorShift, error)
+	CreateIssue(ctx context.Context, issue *entities.CollectorIssue) error
+	UpdatePickupStatus(ctx context.Context, pickupID uuid.UUID, status string) error
+	UpdateCollectorLocation(ctx context.Context, collectorID uuid.UUID, lat, lon float64) error
+	CreateLocationLog(ctx context.Context, log *entities.CollectorLocation) error
+	GetUndepositedVolume(ctx context.Context, collectorID uuid.UUID) (float64, error)
+	DepositOilTransaction(ctx context.Context, collectorID uuid.UUID, tankID uuid.UUID, addedVolume float64) error
+}
