@@ -105,7 +105,8 @@ func main() {
 	collectorHandler := handlers.NewCollectorHandler(db, locationBroker)
 	communityHandler := handlers.NewCommunityHandler(db)
 	warehouseHandler := handlers.NewWarehouseHandler(db)
-	donorHandler := handlers.NewDonorHandler(db)
+	donorUseCase := usecases.NewDonorUseCase(pickupRepo)
+	donorHandler := handlers.NewDonorHandler(donorUseCase)
 
 	// 12. Setup Gin HTTP Router
 	if cfg.AppEnv == "production" {

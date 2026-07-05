@@ -26,6 +26,7 @@ type Config struct {
 	SMTPUser           string        `mapstructure:"SMTP_USER"`
 	SMTPPassword       string        `mapstructure:"SMTP_PASSWORD"`
 	SMTPSender         string        `mapstructure:"SMTP_SENDER"`
+	DisableAutoMigrate bool          `mapstructure:"DISABLE_AUTO_MIGRATE"`
 }
 
 func LoadConfig(path string) (*Config, error) {
@@ -37,7 +38,7 @@ func LoadConfig(path string) (*Config, error) {
 	keys := []string{
 		"APP_ENV", "PORT", "DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD", "DB_SSLMODE",
 		"REDIS_HOST", "REDIS_PORT", "REDIS_PASSWORD", "JWT_SECRET", "JWT_EXPIRY", "REFRESH_TOKEN_EXPIRY",
-		"SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "SMTP_SENDER",
+		"SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "SMTP_SENDER", "DISABLE_AUTO_MIGRATE",
 	}
 	for _, key := range keys {
 		_ = viper.BindEnv(key)

@@ -167,7 +167,7 @@ func TestIntegration_RegisterAndLoginFlow(t *testing.T) {
 	collectorHandler := handlers.NewCollectorHandler(nil, nil)
 	communityHandler := handlers.NewCommunityHandler(nil)
 	warehouseHandler := handlers.NewWarehouseHandler(nil)
-	donorHandler := handlers.NewDonorHandler(nil)
+	donorHandler := handlers.NewDonorHandler(usecases.NewDonorUseCase(nil))
 
 	// Register Routes
 	routes.SetupRoutes(router, mw, authHandler, userHandler, roleHandler, pickupHandler, tankHandler, auctionHandler, zoneHandler, collectorHandler, communityHandler, warehouseHandler, donorHandler)

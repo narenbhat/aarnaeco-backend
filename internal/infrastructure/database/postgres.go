@@ -35,28 +35,30 @@ func NewPostgresDB(cfg *config.Config) (*gorm.DB, error) {
 		return nil, fmt.Errorf("failed to connect database: %w", err)
 	}
 
-	err = db.AutoMigrate(
-		&entities.User{},
-		&entities.Warehouse{},
-		&entities.PickupRequest{},
-		&entities.Tank{},
-		&entities.AuctionLot{},
-		&entities.Bid{},
-		&entities.Dispute{},
-		&entities.ZoneConfig{},
-		&entities.CollectorShift{},
-		&entities.CollectorIssue{},
-		&entities.CollectorLocation{},
-		&entities.InboundDelivery{},
-		&entities.RejectionLog{},
-		&entities.OutboundManifest{},
-		&entities.StockReconciliation{},
-		&entities.EmergencyIncident{},
-		&entities.InterWarehouseTransfer{},
-		&entities.PricingConfig{},
-	)
-	if err != nil {
-		return nil, fmt.Errorf("failed to run db auto-migrations: %w", err)
+	if cfg.AppEnv != "production" && !cfg.DisableAutoMigrate {
+		err = db.AutoMigrate(
+			&entities.User{},
+			&entities.Warehouse{},
+			&entities.PickupRequest{},
+			&entities.Tank{},
+			&entities.AuctionLot{},
+			&entities.Bid{},
+			&entities.Dispute{},
+			&entities.ZoneConfig{},
+			&entities.CollectorShift{},
+			&entities.CollectorIssue{},
+			&entities.CollectorLocation{},
+			&entities.InboundDelivery{},
+			&entities.RejectionLog{},
+			&entities.OutboundManifest{},
+			&entities.StockReconciliation{},
+			&entities.EmergencyIncident{},
+			&entities.InterWarehouseTransfer{},
+			&entities.PricingConfig{},
+		)
+		if err != nil {
+			return nil, fmt.Errorf("failed to run db auto-migrations: %w", err)
+		}
 	}
 
 	sqlDB, err := db.DB()

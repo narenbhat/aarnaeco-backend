@@ -395,6 +395,12 @@ func (r *postgresPickupRequestRepository) FindByDonorID(ctx context.Context, don
 	return reqs, total, err
 }
 
+func (r *postgresPickupRequestRepository) FindCompletedByDonorID(ctx context.Context, donorID uuid.UUID) ([]*entities.PickupRequest, error) {
+	var reqs []*entities.PickupRequest
+	err := r.db.WithContext(ctx).Where("donor_id = ? AND status = 'COMPLETED'", donorID).Find(&reqs).Error
+	return reqs, err
+}
+
 func (r *postgresPickupRequestRepository) FindByCollectorID(ctx context.Context, collectorID uuid.UUID) ([]*entities.PickupRequest, error) {
 	var reqs []*entities.PickupRequest
 	err := r.db.WithContext(ctx).Preload("Donor").Preload("Collector").Where("collector_id = ?", collectorID).Order("created_at DESC").Find(&reqs).Error

@@ -56,6 +56,7 @@ type PickupRequestRepository interface {
 	Update(ctx context.Context, req *entities.PickupRequest) error
 	FindByID(ctx context.Context, id uuid.UUID) (*entities.PickupRequest, error)
 	FindByDonorID(ctx context.Context, donorID uuid.UUID, page, limit int) ([]*entities.PickupRequest, int64, error)
+	FindCompletedByDonorID(ctx context.Context, donorID uuid.UUID) ([]*entities.PickupRequest, error)
 	FindByCollectorID(ctx context.Context, collectorID uuid.UUID) ([]*entities.PickupRequest, error)
 	FindAll(ctx context.Context, page, limit int, status string) ([]*entities.PickupRequest, int64, error)
 	FindByZoneIDs(ctx context.Context, zoneIDs []uuid.UUID, page, limit int, status string) ([]*entities.PickupRequest, int64, error)
