@@ -163,7 +163,7 @@ func TestIntegration_RegisterAndLoginFlow(t *testing.T) {
 	pickupHandler := handlers.NewPickupHandler(nil, customValidator, nil)
 	tankHandler := handlers.NewTankHandler(nil, customValidator)
 	auctionHandler := handlers.NewAuctionHandler(nil, customValidator)
-	zoneHandler := handlers.NewZoneHandler(nil)
+	zoneHandler := handlers.NewZoneHandler(usecases.NewZoneUseCase(nil))
 	collectorHandler := handlers.NewCollectorHandler(usecases.NewCollectorUseCase(nil, nil, nil))
 	communityHandler := handlers.NewCommunityHandler(usecases.NewCommunityUseCase(nil, nil, nil))
 	warehouseHandler := handlers.NewWarehouseHandler(usecases.NewWarehouseUseCase(nil, nil))

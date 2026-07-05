@@ -133,3 +133,21 @@ type WarehouseRepository interface {
 	GetStaff(ctx context.Context) ([]entities.User, error)
 	GetPickupRequest(ctx context.Context, pickupID uuid.UUID) (*entities.PickupRequest, error)
 }
+
+type ZoneRepository interface {
+	EnsureSeedData(ctx context.Context) error
+	GetCollectorsByZones(ctx context.Context, zoneUUIDs []uuid.UUID, jailed bool) ([]entities.User, error)
+	GetDonorsByZones(ctx context.Context, zoneUUIDs []uuid.UUID, jailed bool) ([]entities.User, error)
+	UpdateCollectorKYC(ctx context.Context, colID uuid.UUID, action string) error
+	SuspendCollector(ctx context.Context, colID uuid.UUID, suspend bool) error
+	GetDisputesByZones(ctx context.Context, zoneUUIDs []uuid.UUID, jailed bool) ([]entities.Dispute, error)
+	GetDisputeByID(ctx context.Context, disputeID uuid.UUID, zoneUUIDs []uuid.UUID, jailed bool) (*entities.Dispute, error)
+	ResolveDisputeTransaction(ctx context.Context, disputeID uuid.UUID, action, resolutionNote string, correctedVol float64, zoneUUIDs []uuid.UUID, jailed bool) (*entities.Dispute, error)
+	GetZoneConfigs(ctx context.Context, zoneUUIDs []uuid.UUID, jailed bool) ([]entities.ZoneConfig, error)
+	CreateZoneConfig(ctx context.Context, config *entities.ZoneConfig) error
+	UpdateZoneConfig(ctx context.Context, config *entities.ZoneConfig) error
+	DeleteZoneConfig(ctx context.Context, zoneID uuid.UUID) error
+	GetRequestsByZones(ctx context.Context, zoneUUIDs []uuid.UUID, jailed bool) ([]entities.PickupRequest, error)
+	BulkApproveRequests(ctx context.Context, reqIDs []string, zoneUUIDs []uuid.UUID, jailed bool) error
+	HandleRequestAction(ctx context.Context, reqID uuid.UUID, action string, collectorID *string, zoneUUIDs []uuid.UUID, jailed bool) (*entities.PickupRequest, error)
+}

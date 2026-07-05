@@ -1,406 +1,29 @@
 package handlers
 
 import (
+	"context"
 	"net/http"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/naren/b2b-backend/internal/domain/entities"
 	"github.com/naren/b2b-backend/pkg/response"
-	"gorm.io/gorm"
+	"github.com/naren/b2b-backend/internal/application/usecases"
 )
 
 type ZoneHandler struct {
-	db *gorm.DB
+	useCase usecases.ZoneUseCase
 }
 
-func NewZoneHandler(db *gorm.DB) *ZoneHandler {
-	handler := &ZoneHandler{db: db}
-	if db != nil {
-		handler.ensureSeedData()
+func NewZoneHandler(useCase usecases.ZoneUseCase) *ZoneHandler {
+	handler := &ZoneHandler{useCase: useCase}
+	if useCase != nil {
+		_ = handler.useCase.EnsureSeedData(context.Background())
 	}
 	return handler
 }
 
 // ensureSeedData seeds the database with realistic Zone Manager dashboard data if empty
-func (h *ZoneHandler) ensureSeedData() {
-	var pricingCount int64
-	h.db.Model(&entities.PricingConfig{}).Count(&pricingCount)
-	if pricingCount == 0 {
-		prices := []entities.PricingConfig{
-			{Grade: "GRADE_A", PricePerL: 65.0},
-			{Grade: "GRADE_B", PricePerL: 55.0},
-			{Grade: "GRADE_C", PricePerL: 40.0},
-		}
-		for _, p := range prices {
-			h.db.Create(&p)
-		}
-	}
-
-	var count int64
-	// 1. Seed ZoneConfig
-	h.db.Model(&entities.ZoneConfig{}).Count(&count)
-	if count == 0 {
-		zones := []entities.ZoneConfig{
-			{
-				ID:             uuid.MustParse("0a1eebc9-9c0b-4ef8-bb6d-6bb9bd380a01"),
-				Name:           "Chennai South",
-				State:          "Tamil Nadu",
-				District:       "Chennai",
-				Cities:         `["Adyar", "Velachery", "Thiruvanmiyur"]`,
-				PinCodes:       `["600020", "600042", "600041"]`,
-				BoundaryCoords: `[[12.97,80.22],[12.95,80.25],[12.92,80.21],[12.94,80.18]]`,
-				OperatingHours: "08:00 - 18:00",
-				MinVolume:      15.00,
-				SLATarget:      92,
-			},
-			{
-				ID:             uuid.MustParse("0a1eebc9-9c0b-4ef8-bb6d-6bb9bd380a02"),
-				Name:           "Chennai Central",
-				State:          "Tamil Nadu",
-				District:       "Chennai",
-				Cities:         `["Nungambakkam", "T. Nagar", "Egmore"]`,
-				PinCodes:       `["600034", "600017", "600008"]`,
-				BoundaryCoords: `[[13.08,80.27],[13.06,80.29],[13.04,80.25],[13.07,80.23]]`,
-				OperatingHours: "09:00 - 19:00",
-				MinVolume:      10.00,
-				SLATarget:      90,
-			},
-		}
-		for _, z := range zones {
-			h.db.Create(&z)
-		}
-	} else {
-		// Update existing configs if they lack state
-		var chennaiSouth entities.ZoneConfig
-		if err := h.db.First(&chennaiSouth, "id = ?", uuid.MustParse("0a1eebc9-9c0b-4ef8-bb6d-6bb9bd380a01")).Error; err == nil {
-			if chennaiSouth.State == "" {
-				chennaiSouth.State = "Tamil Nadu"
-				chennaiSouth.District = "Chennai"
-				chennaiSouth.Cities = `["Adyar", "Velachery", "Thiruvanmiyur"]`
-				chennaiSouth.PinCodes = `["600020", "600042", "600041"]`
-				h.db.Save(&chennaiSouth)
-			}
-		}
-		var chennaiCentral entities.ZoneConfig
-		if err := h.db.First(&chennaiCentral, "id = ?", uuid.MustParse("0a1eebc9-9c0b-4ef8-bb6d-6bb9bd380a02")).Error; err == nil {
-			if chennaiCentral.State == "" {
-				chennaiCentral.State = "Tamil Nadu"
-				chennaiCentral.District = "Chennai"
-				chennaiCentral.Cities = `["Nungambakkam", "T. Nagar", "Egmore"]`
-				chennaiCentral.PinCodes = `["600034", "600017", "600008"]`
-				h.db.Save(&chennaiCentral)
-			}
-		}
-	}
-
-	// 2. Find Roles for user seeding
-	var collectorRole entities.Role
-	h.db.Where("name = ?", "COLLECTOR").First(&collectorRole)
-
-	var donorRole entities.Role
-	h.db.Where("name = ?", "DONOR").First(&donorRole)
-
-	// 3. Seed Collectors (users with COLLECTOR role)
-	var collectorCount int64
-	h.db.Model(&entities.User{}).
-		Joins("JOIN user_roles ON user_roles.user_id = users.id").
-		Joins("JOIN roles ON roles.id = user_roles.role_id AND roles.name = ?", "COLLECTOR").
-		Count(&collectorCount)
-
-	if collectorCount == 0 && collectorRole.ID != uuid.Nil {
-		var chennaiSouth, chennaiCentral entities.ZoneConfig
-		h.db.First(&chennaiSouth, "id = ?", uuid.MustParse("0a1eebc9-9c0b-4ef8-bb6d-6bb9bd380a01"))
-		h.db.First(&chennaiCentral, "id = ?", uuid.MustParse("0a1eebc9-9c0b-4ef8-bb6d-6bb9bd380a02"))
-
-		collectors := []entities.User{
-			{
-				ID:           uuid.MustParse("c0eebc99-9c0b-4ef8-bb6d-6bb9bd380a01"),
-				Email:        "anhar@ecoloop.com",
-				PasswordHash: "$2b$12$6lnDWFcDpKiH.yRSr.Kozez5vX5RgMP1uJbvF71hp/0eNi5c6fPFW", // SuperPassword@2026
-				FirstName:    "Anhar",
-				LastName:     "Khan",
-				IsActive:     true,
-				IsVerified:   true,
-				IsOnboarded:  true,
-				Roles:        []entities.Role{collectorRole},
-				Zones:        []entities.ZoneConfig{chennaiSouth},
-			},
-			{
-				ID:           uuid.MustParse("c0eebc99-9c0b-4ef8-bb6d-6bb9bd380a02"),
-				Email:        "suresh@ecoloop.com",
-				PasswordHash: "$2b$12$6lnDWFcDpKiH.yRSr.Kozez5vX5RgMP1uJbvF71hp/0eNi5c6fPFW", // SuperPassword@2026
-				FirstName:    "Suresh",
-				LastName:     "Kumar",
-				IsActive:     true,
-				IsVerified:   true,
-				IsOnboarded:  true,
-				Roles:        []entities.Role{collectorRole},
-				Zones:        []entities.ZoneConfig{chennaiCentral},
-			},
-			{
-				ID:           uuid.MustParse("c0eebc99-9c0b-4ef8-bb6d-6bb9bd380a03"),
-				Email:        "priya@ecoloop.com",
-				PasswordHash: "$2b$12$6lnDWFcDpKiH.yRSr.Kozez5vX5RgMP1uJbvF71hp/0eNi5c6fPFW", // SuperPassword@2026
-				FirstName:    "Priya",
-				LastName:     "Manoj",
-				IsActive:     true,
-				IsVerified:   true,
-				IsOnboarded:  true,
-				Roles:        []entities.Role{collectorRole},
-				Zones:        []entities.ZoneConfig{chennaiSouth},
-			},
-		}
-		for _, c := range collectors {
-			h.db.Create(&c)
-		}
-	} else {
-		// Ensure zones are associated even if collectors are already created
-		var chennaiSouth, chennaiCentral entities.ZoneConfig
-		h.db.First(&chennaiSouth, "id = ?", uuid.MustParse("0a1eebc9-9c0b-4ef8-bb6d-6bb9bd380a01"))
-		h.db.First(&chennaiCentral, "id = ?", uuid.MustParse("0a1eebc9-9c0b-4ef8-bb6d-6bb9bd380a02"))
-
-		var anhar entities.User
-		if err := h.db.Preload("Zones").First(&anhar, "id = ?", uuid.MustParse("c0eebc99-9c0b-4ef8-bb6d-6bb9bd380a01")).Error; err == nil {
-			if len(anhar.Zones) == 0 && chennaiSouth.ID != uuid.Nil {
-				h.db.Model(&anhar).Association("Zones").Append(&chennaiSouth)
-			}
-		}
-		var suresh entities.User
-		if err := h.db.Preload("Zones").First(&suresh, "id = ?", uuid.MustParse("c0eebc99-9c0b-4ef8-bb6d-6bb9bd380a02")).Error; err == nil {
-			if len(suresh.Zones) == 0 && chennaiCentral.ID != uuid.Nil {
-				h.db.Model(&suresh).Association("Zones").Append(&chennaiCentral)
-			}
-		}
-		var priya entities.User
-		if err := h.db.Preload("Zones").First(&priya, "id = ?", uuid.MustParse("c0eebc99-9c0b-4ef8-bb6d-6bb9bd380a03")).Error; err == nil {
-			if len(priya.Zones) == 0 && chennaiSouth.ID != uuid.Nil {
-				h.db.Model(&priya).Association("Zones").Append(&chennaiSouth)
-			}
-		}
-	}
-
-	// 4. Seed Donors (users with DONOR role)
-	var donorCount int64
-	h.db.Model(&entities.User{}).
-		Joins("JOIN user_roles ON user_roles.user_id = users.id").
-		Joins("JOIN roles ON roles.id = user_roles.role_id AND roles.name = ?", "DONOR").
-		Count(&donorCount)
-
-	if donorCount == 0 && donorRole.ID != uuid.Nil {
-		donors := []entities.User{
-			{
-				ID:           uuid.MustParse("d0eebc99-9c0b-4ef8-bb6d-6bb9bd380b01"),
-				Email:        "alex@ecoloop-donor.com",
-				PasswordHash: "$2b$12$6lnDWFcDpKiH.yRSr.Kozez5vX5RgMP1uJbvF71hp/0eNi5c6fPFW", // SuperPassword@2026
-				FirstName:    "Alex",
-				LastName:     "Fernandez",
-				IsActive:     true,
-				IsVerified:   true,
-				IsOnboarded:  true,
-				Roles:        []entities.Role{donorRole},
-			},
-			{
-				ID:           uuid.MustParse("d0eebc99-9c0b-4ef8-bb6d-6bb9bd380b02"),
-				Email:        "samantha@ecoloop-donor.com",
-				PasswordHash: "$2b$12$6lnDWFcDpKiH.yRSr.Kozez5vX5RgMP1uJbvF71hp/0eNi5c6fPFW", // SuperPassword@2026
-				FirstName:    "Samantha",
-				LastName:     "Roy",
-				IsActive:     true,
-				IsVerified:   true,
-				IsOnboarded:  true,
-				Roles:        []entities.Role{donorRole},
-			},
-		}
-		for _, d := range donors {
-			h.db.Create(&d)
-		}
-	}
-
-	// 5. Seed Pickup Requests
-	var requestCount int64
-	h.db.Model(&entities.PickupRequest{}).Count(&requestCount)
-	chennaiSouthID := uuid.MustParse("0a1eebc9-9c0b-4ef8-bb6d-6bb9bd380a01")
-	chennaiCentralID := uuid.MustParse("0a1eebc9-9c0b-4ef8-bb6d-6bb9bd380a02")
-
-	if requestCount == 0 {
-		requests := []entities.PickupRequest{
-			{
-				ID:              uuid.MustParse("f0eebc99-9c0b-4ef8-bb6d-6bb9bd380c01"),
-				DonorID:         uuid.MustParse("d0eebc99-9c0b-4ef8-bb6d-6bb9bd380b01"),
-				CollectorID:     uuidPtr(uuid.MustParse("c0eebc99-9c0b-4ef8-bb6d-6bb9bd380a01")),
-				EstimatedVolume: 45.00,
-				ActualVolume:    float64Ptr(45.00),
-				OilType:         "Yellow Grease",
-				Status:          "COMPLETED",
-				ScheduledSlot:   time.Now().Add(-2 * time.Hour),
-				Latitude:        12.95,
-				Longitude:       80.21,
-				ZoneID:          &chennaiSouthID,
-			},
-			{
-				ID:              uuid.MustParse("f0eebc99-9c0b-4ef8-bb6d-6bb9bd380c02"),
-				DonorID:         uuid.MustParse("d0eebc99-9c0b-4ef8-bb6d-6bb9bd380b02"),
-				CollectorID:     uuidPtr(uuid.MustParse("c0eebc99-9c0b-4ef8-bb6d-6bb9bd380a02")),
-				EstimatedVolume: 55.00,
-				ActualVolume:    float64Ptr(44.20),
-				OilType:         "Brown Grease",
-				Status:          "DISPUTED",
-				ScheduledSlot:   time.Now().Add(-4 * time.Hour),
-				Latitude:        13.06,
-				Longitude:       80.25,
-				ZoneID:          &chennaiCentralID,
-			},
-			{
-				ID:              uuid.MustParse("f0eebc99-9c0b-4ef8-bb6d-6bb9bd380c03"),
-				DonorID:         uuid.MustParse("d0eebc99-9c0b-4ef8-bb6d-6bb9bd380b01"),
-				CollectorID:     nil,
-				EstimatedVolume: 30.00,
-				OilType:         "Yellow Grease",
-				Status:          "PENDING",
-				ScheduledSlot:   time.Now().Add(2 * time.Hour),
-				Latitude:        12.93,
-				Longitude:       80.19,
-				ZoneID:          &chennaiSouthID,
-			},
-		}
-		for _, r := range requests {
-			h.db.Create(&r)
-		}
-	} else {
-		// Update existing requests if ZoneID is nil
-		h.db.Model(&entities.PickupRequest{}).
-			Where("id = ? AND zone_id IS NULL", uuid.MustParse("f0eebc99-9c0b-4ef8-bb6d-6bb9bd380c01")).
-			Update("zone_id", chennaiSouthID)
-		h.db.Model(&entities.PickupRequest{}).
-			Where("id = ? AND zone_id IS NULL", uuid.MustParse("f0eebc99-9c0b-4ef8-bb6d-6bb9bd380c02")).
-			Update("zone_id", chennaiCentralID)
-		h.db.Model(&entities.PickupRequest{}).
-			Where("id = ? AND zone_id IS NULL", uuid.MustParse("f0eebc99-9c0b-4ef8-bb6d-6bb9bd380c03")).
-			Update("zone_id", chennaiSouthID)
-	}
-
-	// 6. Seed Disputes
-	var disputeCount int64
-	h.db.Model(&entities.Dispute{}).Count(&disputeCount)
-	if disputeCount == 0 {
-		disputes := []entities.Dispute{
-			{
-				ID:              uuid.MustParse("e0eebc99-9c0b-4ef8-bb6d-6bb9bd380d01"),
-				PickupRequestID: uuid.MustParse("f0eebc99-9c0b-4ef8-bb6d-6bb9bd380c02"),
-				Type:            "Volume Discrepancy",
-				DonorID:         uuid.MustParse("d0eebc99-9c0b-4ef8-bb6d-6bb9bd380b02"),
-				CollectorID:     uuid.MustParse("c0eebc99-9c0b-4ef8-bb6d-6bb9bd380a02"),
-				ExpectedVolume:  55.00,
-				ActualVolume:    44.20,
-				Discrepancy:     -10.80,
-				Status:          "OPEN",
-				Severity:        "HIGH",
-				ZoneID:          &chennaiCentralID,
-			},
-		}
-		for _, d := range disputes {
-			h.db.Create(&d)
-		}
-	} else {
-		// Update existing dispute if ZoneID is nil
-		h.db.Model(&entities.Dispute{}).
-			Where("id = ? AND zone_id IS NULL", uuid.MustParse("e0eebc99-9c0b-4ef8-bb6d-6bb9bd380d01")).
-			Update("zone_id", chennaiCentralID)
-	}
-
-	// 7. Seed WAREHOUSE_ADMIN user
-	var warehouseRole entities.Role
-	h.db.Where("name = ?", "WAREHOUSE_ADMIN").First(&warehouseRole)
-	if warehouseRole.ID != uuid.Nil {
-		var warehouseAdminCount int64
-		h.db.Model(&entities.User{}).
-			Joins("JOIN user_roles ON user_roles.user_id = users.id").
-			Joins("JOIN roles ON roles.id = user_roles.role_id AND roles.name = ?", "WAREHOUSE_ADMIN").
-			Count(&warehouseAdminCount)
-		if warehouseAdminCount == 0 {
-			wAdmin := entities.User{
-				ID:           uuid.MustParse("e0eebc99-9c0b-4ef8-bb6d-6bb9bd380b09"),
-				Email:        "warehouse@ecoloop.com",
-				PasswordHash: "$2b$12$6lnDWFcDpKiH.yRSr.Kozez5vX5RgMP1uJbvF71hp/0eNi5c6fPFW", // SuperPassword@2026
-				FirstName:    "Priya",
-				LastName:     "Manoj",
-				IsActive:     true,
-				IsVerified:   true,
-				IsOnboarded:  true,
-				Roles:        []entities.Role{warehouseRole},
-			}
-			h.db.Create(&wAdmin)
-		}
-	}
-
-	// 8. Seed 6 Silo Tanks for Warehouse
-	var tankCount int64
-	h.db.Model(&entities.Tank{}).Count(&tankCount)
-	if tankCount == 0 {
-		tanks := []entities.Tank{
-			{
-				ID:            uuid.MustParse("70eebc99-9c0b-4ef8-bb6d-6bb9bd380f01"),
-				WarehouseID:   uuid.MustParse("80eebc99-9c0b-4ef8-bb6d-6bb9bd380e01"),
-				Name:          "Tank T-01",
-				Grade:         "GRADE_A",
-				Capacity:      30000.00,
-				CurrentVolume: 24000.00,
-				Temperature:   32.5,
-			},
-			{
-				ID:            uuid.MustParse("70eebc99-9c0b-4ef8-bb6d-6bb9bd380f02"),
-				WarehouseID:   uuid.MustParse("80eebc99-9c0b-4ef8-bb6d-6bb9bd380e01"),
-				Name:          "Tank T-02",
-				Grade:         "GRADE_B",
-				Capacity:      15000.00,
-				CurrentVolume: 12000.00,
-				Temperature:   34.0,
-			},
-			{
-				ID:            uuid.MustParse("70eebc99-9c0b-4ef8-bb6d-6bb9bd380f03"),
-				WarehouseID:   uuid.MustParse("80eebc99-9c0b-4ef8-bb6d-6bb9bd380e01"),
-				Name:          "Tank T-03",
-				Grade:         "GRADE_C",
-				Capacity:      10000.00,
-				CurrentVolume: 5000.00,
-				Temperature:   41.5,
-			},
-			{
-				ID:            uuid.MustParse("70eebc99-9c0b-4ef8-bb6d-6bb9bd380f04"),
-				WarehouseID:   uuid.MustParse("80eebc99-9c0b-4ef8-bb6d-6bb9bd380e01"),
-				Name:          "Tank T-04",
-				Grade:         "GRADE_A",
-				Capacity:      10000.00,
-				CurrentVolume: 0.00,
-				Temperature:   25.0,
-			},
-			{
-				ID:            uuid.MustParse("70eebc99-9c0b-4ef8-bb6d-6bb9bd380f05"),
-				WarehouseID:   uuid.MustParse("80eebc99-9c0b-4ef8-bb6d-6bb9bd380e01"),
-				Name:          "Tank T-05",
-				Grade:         "GRADE_B",
-				Capacity:      5000.00,
-				CurrentVolume: 0.00,
-				Temperature:   24.5,
-			},
-			{
-				ID:            uuid.MustParse("70eebc99-9c0b-4ef8-bb6d-6bb9bd380f06"),
-				WarehouseID:   uuid.MustParse("80eebc99-9c0b-4ef8-bb6d-6bb9bd380e01"),
-				Name:          "Tank T-06",
-				Grade:         "GRADE_C",
-				Capacity:      5000.00,
-				CurrentVolume: 0.00,
-				Temperature:   26.0,
-			},
-		}
-		for _, t := range tanks {
-			h.db.Create(&t)
-		}
-	}
-}
-
 // -----------------------------------------------------------------------------
 // Collectors Enpoint Operations
 // -----------------------------------------------------------------------------
@@ -408,17 +31,7 @@ func (h *ZoneHandler) ensureSeedData() {
 func (h *ZoneHandler) GetCollectors(c *gin.Context) {
 	zoneUUIDs, jailed := h.getJailedZones(c)
 
-	var users []entities.User
-	query := h.db.Preload("Roles").Preload("Zones").
-		Joins("JOIN user_roles ON user_roles.user_id = users.id").
-		Joins("JOIN roles ON roles.id = user_roles.role_id AND roles.name = ?", "COLLECTOR")
-
-	if jailed {
-		query = query.Joins("JOIN user_zones ON user_zones.user_id = users.id").
-			Where("user_zones.zone_config_id IN ?", zoneUUIDs)
-	}
-
-	err := query.Find(&users).Error
+	users, err := h.useCase.GetCollectors(c.Request.Context(), zoneUUIDs, jailed)
 	if err != nil {
 		response.InternalServerError(c, err.Error())
 		return
@@ -508,17 +121,7 @@ func (h *ZoneHandler) GetCollectors(c *gin.Context) {
 func (h *ZoneHandler) GetDonors(c *gin.Context) {
 	zoneUUIDs, jailed := h.getJailedZones(c)
 
-	var users []entities.User
-	query := h.db.Preload("Roles").Preload("Zones").
-		Joins("JOIN user_roles ON user_roles.user_id = users.id").
-		Joins("JOIN roles ON roles.id = user_roles.role_id AND roles.name = ?", "DONOR")
-
-	if jailed {
-		query = query.Joins("JOIN user_zones ON user_zones.user_id = users.id").
-			Where("user_zones.zone_config_id IN ?", zoneUUIDs)
-	}
-
-	err := query.Find(&users).Error
+	users, err := h.useCase.GetDonors(c.Request.Context(), zoneUUIDs, jailed)
 	if err != nil {
 		response.InternalServerError(c, err.Error())
 		return
@@ -544,16 +147,9 @@ func (h *ZoneHandler) ReviewCollectorKYC(c *gin.Context) {
 		return
 	}
 
-	// Update verification status on collector
-	var user entities.User
-	if err := h.db.First(&user, "id = ?", colID).Error; err != nil {
-		response.NotFound(c, "Collector not found")
+	if err := h.useCase.ReviewCollectorKYC(c.Request.Context(), colID, req.Action); err != nil {
+		response.InternalServerError(c, err.Error())
 		return
-	}
-
-	if req.Action == "approve" {
-		user.IsVerified = true
-		h.db.Save(&user)
 	}
 
 	response.Success(c, http.StatusOK, "KYC status updated successfully", gin.H{"id": colID, "kyc_status": req.Action})
@@ -584,17 +180,12 @@ func (h *ZoneHandler) SuspendCollector(c *gin.Context) {
 		return
 	}
 
-	var user entities.User
-	if err := h.db.First(&user, "id = ?", colID).Error; err != nil {
-		response.NotFound(c, "Collector not found")
+	if err := h.useCase.SuspendCollector(c.Request.Context(), colID, req.Status); err != nil {
+		response.InternalServerError(c, err.Error())
 		return
 	}
 
-	// Suspended users are deactivated in system
-	user.IsActive = !req.Status
-	h.db.Save(&user)
-
-	response.Success(c, http.StatusOK, "Collector status updated", gin.H{"id": colID, "is_active": user.IsActive})
+	response.Success(c, http.StatusOK, "Collector status updated", gin.H{"id": colID, "is_active": !req.Status})
 }
 
 // -----------------------------------------------------------------------------
@@ -604,12 +195,7 @@ func (h *ZoneHandler) SuspendCollector(c *gin.Context) {
 func (h *ZoneHandler) GetDisputes(c *gin.Context) {
 	zoneUUIDs, jailed := h.getJailedZones(c)
 
-	var disputes []entities.Dispute
-	query := h.db.Preload("Donor").Preload("Collector").Preload("PickupRequest")
-	if jailed {
-		query = query.Where("disputes.zone_id IN ?", zoneUUIDs)
-	}
-	err := query.Find(&disputes).Error
+	disputes, err := h.useCase.GetDisputes(c.Request.Context(), zoneUUIDs, jailed)
 	if err != nil {
 		response.InternalServerError(c, err.Error())
 		return
@@ -627,18 +213,13 @@ func (h *ZoneHandler) GetDisputeByID(c *gin.Context) {
 
 	zoneUUIDs, jailed := h.getJailedZones(c)
 
-	var d entities.Dispute
-	query := h.db.Preload("Donor").Preload("Collector").Preload("PickupRequest")
-	if jailed {
-		query = query.Where("disputes.zone_id IN ?", zoneUUIDs)
-	}
-	err = query.First(&d, "id = ?", disputeID).Error
+	d, err := h.useCase.GetDisputeByID(c.Request.Context(), disputeID, zoneUUIDs, jailed)
 	if err != nil {
 		response.NotFound(c, "Dispute not found")
 		return
 	}
 
-	response.Success(c, http.StatusOK, "Dispute fetched successfully", d)
+	response.Success(c, http.StatusOK, "Dispute fetched successfully", *d)
 }
 
 func (h *ZoneHandler) ResolveDispute(c *gin.Context) {
@@ -661,32 +242,13 @@ func (h *ZoneHandler) ResolveDispute(c *gin.Context) {
 		return
 	}
 
-	var d entities.Dispute
-	query := h.db.Preload("PickupRequest")
-	if jailed {
-		query = query.Where("disputes.zone_id IN ?", zoneUUIDs)
-	}
-	if err := query.First(&d, "id = ?", disputeID).Error; err != nil {
-		response.NotFound(c, "Dispute not found")
+	d, err := h.useCase.ResolveDispute(c.Request.Context(), disputeID, req.Action, req.ResolutionNote, req.CorrectedVol, zoneUUIDs, jailed)
+	if err != nil {
+		response.InternalServerError(c, err.Error())
 		return
 	}
 
-	d.Status = "RESOLVED"
-	if req.Action == "escalated" {
-		d.Status = "ESCALATED"
-	}
-	d.ResolutionAction = req.Action
-	d.ResolutionNote = req.ResolutionNote
-
-	// If payout is adjusted, update actual volume in the related pickup request
-	if req.Action == "adjusted_payout" && d.PickupRequest != nil {
-		d.PickupRequest.ActualVolume = &req.CorrectedVol
-		h.db.Save(d.PickupRequest)
-	}
-
-	h.db.Save(&d)
-
-	response.Success(c, http.StatusOK, "Dispute resolved successfully", d)
+	response.Success(c, http.StatusOK, "Dispute resolved successfully", *d)
 }
 
 // -----------------------------------------------------------------------------
@@ -740,12 +302,7 @@ func (h *ZoneHandler) GetAnalytics(c *gin.Context) {
 func (h *ZoneHandler) GetZoneConfig(c *gin.Context) {
 	zoneUUIDs, jailed := h.getJailedZones(c)
 
-	var configs []entities.ZoneConfig
-	query := h.db
-	if jailed {
-		query = query.Where("zone_configs.id IN ?", zoneUUIDs)
-	}
-	query.Find(&configs)
+	configs, _ := h.useCase.GetZoneConfig(c.Request.Context(), zoneUUIDs, jailed)
 	response.Success(c, http.StatusOK, "Zone configs fetched", configs)
 }
 
@@ -770,11 +327,7 @@ func (h *ZoneHandler) CreateZoneConfig(c *gin.Context) {
 		return
 	}
 
-	if config.ID == uuid.Nil {
-		config.ID = uuid.New()
-	}
-
-	if err := h.db.Create(&config).Error; err != nil {
+	if err := h.useCase.CreateZoneConfig(c.Request.Context(), &config); err != nil {
 		response.InternalServerError(c, err.Error())
 		return
 	}
@@ -803,29 +356,12 @@ func (h *ZoneHandler) UpdateZoneConfig(c *gin.Context) {
 		return
 	}
 
-	var config entities.ZoneConfig
-	if req.ID != uuid.Nil {
-		if err := h.db.First(&config, "id = ?", req.ID).Error; err != nil {
-			response.NotFound(c, "Zone config not found")
-			return
-		}
-	} else {
-		response.BadRequest(c, "Zone ID is required for updates", nil)
+	_ = req.ID // keep compiler happy if unused
+	if err := h.useCase.UpdateZoneConfig(c.Request.Context(), &req); err != nil {
+		response.InternalServerError(c, err.Error())
 		return
 	}
-
-	config.Name = req.Name
-	config.BoundaryCoords = req.BoundaryCoords
-	config.OperatingHours = req.OperatingHours
-	config.MinVolume = req.MinVolume
-	config.SLATarget = req.SLATarget
-	config.State = req.State
-	config.District = req.District
-	config.Cities = req.Cities
-	config.PinCodes = req.PinCodes
-	config.WarehouseID = req.WarehouseID
-
-	h.db.Save(&config)
+	config := req
 	response.Success(c, http.StatusOK, "Zone config updated successfully", config)
 }
 
@@ -851,7 +387,7 @@ func (h *ZoneHandler) DeleteZoneConfig(c *gin.Context) {
 		return
 	}
 
-	if err := h.db.Delete(&entities.ZoneConfig{}, "id = ?", zoneID).Error; err != nil {
+	if err := h.useCase.DeleteZoneConfig(c.Request.Context(), zoneID); err != nil {
 		response.InternalServerError(c, err.Error())
 		return
 	}
@@ -893,12 +429,7 @@ func (h *ZoneHandler) GetComplianceCalendar(c *gin.Context) {
 func (h *ZoneHandler) GetRequests(c *gin.Context) {
 	zoneUUIDs, jailed := h.getJailedZones(c)
 
-	var requests []entities.PickupRequest
-	query := h.db.Preload("Donor").Preload("Collector")
-	if jailed {
-		query = query.Where("pickup_requests.zone_id IN ?", zoneUUIDs)
-	}
-	err := query.Find(&requests).Error
+	requests, err := h.useCase.GetRequests(c.Request.Context(), zoneUUIDs, jailed)
 	if err != nil {
 		response.InternalServerError(c, err.Error())
 		return
@@ -917,17 +448,7 @@ func (h *ZoneHandler) BulkApproveRequests(c *gin.Context) {
 
 	zoneUUIDs, jailed := h.getJailedZones(c)
 
-	for _, idStr := range req.IDs {
-		var r entities.PickupRequest
-		query := h.db
-		if jailed {
-			query = query.Where("zone_id IN ?", zoneUUIDs)
-		}
-		if err := query.First(&r, "id = ?", uuid.MustParse(idStr)).Error; err == nil {
-			r.Status = "COMPLETED"
-			h.db.Save(&r)
-		}
-	}
+	_ = h.useCase.BulkApproveRequests(c.Request.Context(), req.IDs, zoneUUIDs, jailed)
 
 	response.Success(c, http.StatusOK, "Requests approved in bulk", nil)
 }
@@ -951,28 +472,12 @@ func (h *ZoneHandler) HandleRequestAction(c *gin.Context) {
 		return
 	}
 
-	var r entities.PickupRequest
-	query := h.db
-	if jailed {
-		query = query.Where("zone_id IN ?", zoneUUIDs)
-	}
-	if err := query.First(&r, "id = ?", reqID).Error; err != nil {
-		response.NotFound(c, "Request not found")
+	r, err := h.useCase.HandleRequestAction(c.Request.Context(), reqID, req.Action, req.CollectorID, zoneUUIDs, jailed)
+	if err != nil {
+		response.InternalServerError(c, err.Error())
 		return
 	}
-
-	if req.Action == "approve" {
-		r.Status = "COMPLETED"
-	} else if req.Action == "reject" {
-		r.Status = "REJECTED"
-	} else if req.Action == "reassign" && req.CollectorID != nil {
-		colID := uuid.MustParse(*req.CollectorID)
-		r.CollectorID = &colID
-		r.Status = "ASSIGNED"
-	}
-
-	h.db.Save(&r)
-	response.Success(c, http.StatusOK, "Request updated successfully", r)
+	response.Success(c, http.StatusOK, "Request updated successfully", *r)
 }
 
 // -----------------------------------------------------------------------------
