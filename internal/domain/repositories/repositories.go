@@ -119,3 +119,17 @@ type CollectorRepository interface {
 	GetUndepositedVolume(ctx context.Context, collectorID uuid.UUID) (float64, error)
 	DepositOilTransaction(ctx context.Context, collectorID uuid.UUID, tankID uuid.UUID, addedVolume float64) error
 }
+
+type WarehouseRepository interface {
+	WeighInTransaction(ctx context.Context, delivery *entities.InboundDelivery, tankUUID *uuid.UUID) error
+	CreateRejectionLog(ctx context.Context, log *entities.RejectionLog) error
+	CreateManifestTransaction(ctx context.Context, manifest *entities.OutboundManifest, tankID uuid.UUID) error
+	ListManifests(ctx context.Context) ([]entities.OutboundManifest, error)
+	CreateReconciliation(ctx context.Context, recon *entities.StockReconciliation) error
+	ListReconciliations(ctx context.Context) ([]entities.StockReconciliation, error)
+	CreateEmergencyIncident(ctx context.Context, incident *entities.EmergencyIncident) error
+	TransferTransaction(ctx context.Context, transfer *entities.InterWarehouseTransfer) error
+	ListTransfers(ctx context.Context) ([]entities.InterWarehouseTransfer, error)
+	GetStaff(ctx context.Context) ([]entities.User, error)
+	GetPickupRequest(ctx context.Context, pickupID uuid.UUID) (*entities.PickupRequest, error)
+}

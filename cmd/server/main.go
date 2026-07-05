@@ -108,7 +108,9 @@ func main() {
 	communityRepo := repository.NewPostgresCommunityRepository(db)
 	communityUseCase := usecases.NewCommunityUseCase(userRepo, pickupRepo, communityRepo)
 	communityHandler := handlers.NewCommunityHandler(communityUseCase)
-	warehouseHandler := handlers.NewWarehouseHandler(db)
+	warehouseRepo := repository.NewPostgresWarehouseRepository(db)
+	warehouseUseCase := usecases.NewWarehouseUseCase(warehouseRepo, tankRepo)
+	warehouseHandler := handlers.NewWarehouseHandler(warehouseUseCase)
 	donorUseCase := usecases.NewDonorUseCase(pickupRepo)
 	donorHandler := handlers.NewDonorHandler(donorUseCase)
 

@@ -166,7 +166,7 @@ func TestIntegration_RegisterAndLoginFlow(t *testing.T) {
 	zoneHandler := handlers.NewZoneHandler(nil)
 	collectorHandler := handlers.NewCollectorHandler(usecases.NewCollectorUseCase(nil, nil, nil))
 	communityHandler := handlers.NewCommunityHandler(usecases.NewCommunityUseCase(nil, nil, nil))
-	warehouseHandler := handlers.NewWarehouseHandler(nil)
+	warehouseHandler := handlers.NewWarehouseHandler(usecases.NewWarehouseUseCase(nil, nil))
 	donorHandler := handlers.NewDonorHandler(usecases.NewDonorUseCase(nil))
 
 	// Register Routes
