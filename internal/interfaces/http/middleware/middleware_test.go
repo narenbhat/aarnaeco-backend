@@ -110,8 +110,9 @@ func TestMiddleware_CORS(t *testing.T) {
 
 	w := httptest.NewRecorder()
 	req, _ := http.NewRequest("OPTIONS", "/test-cors", nil)
+	req.Header.Set("Origin", "http://localhost:5173")
 	router.ServeHTTP(w, req)
 
 	assert.Equal(t, http.StatusNoContent, w.Code)
-	assert.Equal(t, "*", w.Header().Get("Access-Control-Allow-Origin"))
+	assert.Equal(t, "http://localhost:5173", w.Header().Get("Access-Control-Allow-Origin"))
 }
