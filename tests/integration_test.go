@@ -20,6 +20,7 @@ import (
 	"github.com/naren/b2b-backend/internal/interfaces/http/routes"
 	"github.com/naren/b2b-backend/pkg/jwt"
 	"github.com/naren/b2b-backend/pkg/validator"
+	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -108,6 +109,9 @@ func (m *mockIntegrationCache) BlacklistToken(ctx context.Context, token string,
 func (m *mockIntegrationCache) IsTokenBlacklisted(ctx context.Context, token string) (bool, error) {
 	return false, nil
 }
+func (m *mockIntegrationCache) GetRedisClient() *redis.Client {
+	return nil
+}
 
 type mockIntegrationEmailSvc struct{}
 
@@ -163,9 +167,10 @@ func TestIntegration_RegisterAndLoginFlow(t *testing.T) {
 	collectorHandler := handlers.NewCollectorHandler(nil, nil)
 	communityHandler := handlers.NewCommunityHandler(nil)
 	warehouseHandler := handlers.NewWarehouseHandler(nil)
+	donorHandler := handlers.NewDonorHandler(nil)
 
 	// Register Routes
-	routes.SetupRoutes(router, mw, authHandler, userHandler, roleHandler, pickupHandler, tankHandler, auctionHandler, zoneHandler, collectorHandler, communityHandler, warehouseHandler)
+	routes.SetupRoutes(router, mw, authHandler, userHandler, roleHandler, pickupHandler, tankHandler, auctionHandler, zoneHandler, collectorHandler, communityHandler, warehouseHandler, donorHandler)
 
 	// 1. Test Register Endpoint
 	regReq := dto.RegisterRequest{

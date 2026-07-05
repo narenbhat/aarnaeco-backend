@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/naren/b2b-backend/internal/domain/entities"
+	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -65,6 +66,7 @@ func (m *mockCache) BlacklistToken(ctx context.Context, token string, expiration
 func (m *mockCache) IsTokenBlacklisted(ctx context.Context, token string) (bool, error) {
 	return false, nil
 }
+func (m *mockCache) GetRedisClient() *redis.Client { return nil }
 
 type mockAuditRepo struct{}
 
