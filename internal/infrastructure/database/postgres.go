@@ -37,6 +37,7 @@ func NewPostgresDB(cfg *config.Config) (*gorm.DB, error) {
 
 	err = db.AutoMigrate(
 		&entities.User{},
+		&entities.Warehouse{},
 		&entities.PickupRequest{},
 		&entities.Tank{},
 		&entities.AuctionLot{},
@@ -52,6 +53,7 @@ func NewPostgresDB(cfg *config.Config) (*gorm.DB, error) {
 		&entities.StockReconciliation{},
 		&entities.EmergencyIncident{},
 		&entities.InterWarehouseTransfer{},
+		&entities.PricingConfig{},
 	)
 	if err != nil {
 		return nil, fmt.Errorf("failed to run db auto-migrations: %w", err)

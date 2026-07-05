@@ -373,10 +373,26 @@ func (r *postgresPickupRequestRepository) FindByID(ctx context.Context, id uuid.
 	return &req, nil
 }
 
-func (r *postgresPickupRequestRepository) FindByDonorID(ctx context.Context, donorID uuid.UUID) ([]*entities.PickupRequest, error) {
+func (r *postgresPickupRequestRepository) FindByDonorID(ctx context.Context, donorID uuid.UUID, page, limit int) ([]*entities.PickupRequest, int64, error) {
 	var reqs []*entities.PickupRequest
-	err := r.db.WithContext(ctx).Preload("Donor").Preload("Collector").Where("donor_id = ?", donorID).Order("created_at DESC").Find(&reqs).Error
-	return reqs, err
+	var total int64
+
+	if page < 1 {
+		page = 1
+	}
+	if limit < 1 {
+		limit = 10
+	}
+
+	db := r.db.WithContext(ctx).Model(&entities.PickupRequest{}).Where("donor_id = ?", donorID)
+
+	if err := db.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	offset := (page - 1) * limit
+	err := db.Preload("Donor").Preload("Collector").Order("created_at DESC").Limit(limit).Offset(offset).Find(&reqs).Error
+	return reqs, total, err
 }
 
 func (r *postgresPickupRequestRepository) FindByCollectorID(ctx context.Context, collectorID uuid.UUID) ([]*entities.PickupRequest, error) {
@@ -471,6 +487,12 @@ func (r *postgresPickupRequestRepository) FindByCollectorOrZonePending(ctx conte
 	offset := (page - 1) * limit
 	err := db.Preload("Donor").Preload("Collector").Order("created_at DESC").Limit(limit).Offset(offset).Find(&reqs).Error
 	return reqs, total, err
+}
+
+func (r *postgresPickupRequestRepository) FindAllPricingConfigs(ctx context.Context) ([]*entities.PricingConfig, error) {
+	var configs []*entities.PricingConfig
+	err := r.db.WithContext(ctx).Find(&configs).Error
+	return configs, err
 }
 
 // Tank Repository Implementation

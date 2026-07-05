@@ -6,6 +6,7 @@ import (
 	"errors"
 	"math"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -27,14 +28,30 @@ type PickupUseCase interface {
 }
 
 type pickupUseCase struct {
-	pickupRepo repositories.PickupRequestRepository
-	userRepo   repositories.UserRepository
+	pickupRepo   repositories.PickupRequestRepository
+	userRepo     repositories.UserRepository
+	pricingCache map[string]float64
+	pricingMu    sync.RWMutex
 }
 
 func NewPickupUseCase(pickupRepo repositories.PickupRequestRepository, userRepo repositories.UserRepository) PickupUseCase {
-	return &pickupUseCase{
-		pickupRepo: pickupRepo,
-		userRepo:   userRepo,
+	u := &pickupUseCase{
+		pickupRepo:   pickupRepo,
+		userRepo:     userRepo,
+		pricingCache: make(map[string]float64),
+	}
+	u.RefreshPricing()
+	return u
+}
+
+func (u *pickupUseCase) RefreshPricing() {
+	configs, err := u.pickupRepo.FindAllPricingConfigs(context.Background())
+	if err == nil && len(configs) > 0 {
+		u.pricingMu.Lock()
+		defer u.pricingMu.Unlock()
+		for _, c := range configs {
+			u.pricingCache[c.Grade] = c.PricePerL
+		}
 	}
 }
 
@@ -48,10 +65,10 @@ func (u *pickupUseCase) CreatePickupRequest(ctx context.Context, donorID uuid.UU
 	}
 
 	var matchedZoneID *uuid.UUID
+	zones, _ := u.userRepo.FindAllZones(ctx)
 
 	if donor.PinCode != "" {
-		zones, err := u.userRepo.FindAllZones(ctx)
-		if err == nil {
+		if len(zones) > 0 {
 			// 1. Try exact PinCode match
 			for _, zone := range zones {
 				if zone.PinCodes != "" {
@@ -97,16 +114,13 @@ func (u *pickupUseCase) CreatePickupRequest(ctx context.Context, donorID uuid.UU
 	}
 
 	// 4. Try boundary coordinates polygon match (ray-casting Point-In-Polygon)
-	if matchedZoneID == nil {
-		zones, err := u.userRepo.FindAllZones(ctx)
-		if err == nil {
-			for _, zone := range zones {
-				if zone.BoundaryCoords != "" {
-					if isPointInPolygon(req.Latitude, req.Longitude, zone.BoundaryCoords) {
-						zoneIDCopy := zone.ID
-						matchedZoneID = &zoneIDCopy
-						break
-					}
+	if matchedZoneID == nil && len(zones) > 0 {
+		for _, zone := range zones {
+			if zone.BoundaryCoords != "" {
+				if isPointInPolygon(req.Latitude, req.Longitude, zone.BoundaryCoords) {
+					zoneIDCopy := zone.ID
+					matchedZoneID = &zoneIDCopy
+					break
 				}
 			}
 		}
@@ -257,6 +271,13 @@ func (u *pickupUseCase) UpdatePickupStatus(ctx context.Context, id uuid.UUID, us
 			grade = "GRADE_C"
 			pricePerL = 40.0
 		}
+
+		u.pricingMu.RLock()
+		if price, ok := u.pricingCache[grade]; ok && price > 0 {
+			pricePerL = price
+		}
+		u.pricingMu.RUnlock()
+
 		pickup.Grade = &grade
 		payout := *pickup.ActualVolume * pricePerL
 		pickup.PayoutAmount = &payout
@@ -323,11 +344,11 @@ func (u *pickupUseCase) GetPickupRequests(ctx context.Context, userID uuid.UUID,
 		}
 		reqs, total, err = u.pickupRepo.FindByZoneIDs(ctx, zoneIDs, page, limit, status)
 	} else if isDonor {
-		allReqs, err2 := u.pickupRepo.FindByDonorID(ctx, userID)
+		allReqs, t, err2 := u.pickupRepo.FindByDonorID(ctx, userID, page, limit)
 		if err2 != nil {
 			return nil, 0, err2
 		}
-		total = int64(len(allReqs))
+		total = t
 		reqs = allReqs
 	} else if isCollector {
 		user, err2 := u.userRepo.FindByID(ctx, userID)

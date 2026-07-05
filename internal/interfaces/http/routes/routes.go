@@ -21,6 +21,7 @@ func SetupRoutes(
 	collectorHandler *handlers.CollectorHandler,
 	communityHandler *handlers.CommunityHandler,
 	warehouseHandler *handlers.WarehouseHandler,
+	donorHandler *handlers.DonorHandler,
 ) {
 	// Root and Health Check
 	router.GET("/healthz", func(c *gin.Context) {
@@ -222,6 +223,17 @@ func SetupRoutes(
 			warehouse.POST("/emergency", warehouseHandler.LogEmergency)
 			warehouse.POST("/transfers", warehouseHandler.SubmitTransfer)
 			warehouse.GET("/transfers", warehouseHandler.ListTransfers)
+			warehouse.GET("/staff", warehouseHandler.GetStaff)
+			warehouse.GET("/reports", warehouseHandler.GetReports)
+		}
+
+		// ----------------------------------------------------
+		// Donor Routes (Authenticated)
+		// ----------------------------------------------------
+		donor := v1.Group("/donor")
+		donor.Use(mw.Auth())
+		{
+			donor.GET("/esg", donorHandler.GetESGReport)
 		}
 	}
 }

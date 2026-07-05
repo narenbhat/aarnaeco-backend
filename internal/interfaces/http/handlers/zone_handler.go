@@ -25,6 +25,19 @@ func NewZoneHandler(db *gorm.DB) *ZoneHandler {
 
 // ensureSeedData seeds the database with realistic Zone Manager dashboard data if empty
 func (h *ZoneHandler) ensureSeedData() {
+	var pricingCount int64
+	h.db.Model(&entities.PricingConfig{}).Count(&pricingCount)
+	if pricingCount == 0 {
+		prices := []entities.PricingConfig{
+			{Grade: "GRADE_A", PricePerL: 65.0},
+			{Grade: "GRADE_B", PricePerL: 55.0},
+			{Grade: "GRADE_C", PricePerL: 40.0},
+		}
+		for _, p := range prices {
+			h.db.Create(&p)
+		}
+	}
+
 	var count int64
 	// 1. Seed ZoneConfig
 	h.db.Model(&entities.ZoneConfig{}).Count(&count)

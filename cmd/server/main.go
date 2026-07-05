@@ -105,6 +105,7 @@ func main() {
 	collectorHandler := handlers.NewCollectorHandler(db, locationBroker)
 	communityHandler := handlers.NewCommunityHandler(db)
 	warehouseHandler := handlers.NewWarehouseHandler(db)
+	donorHandler := handlers.NewDonorHandler(db)
 
 	// 12. Setup Gin HTTP Router
 	if cfg.AppEnv == "production" {
@@ -123,7 +124,7 @@ func main() {
 	router.Static("/uploads", "./uploads")
 
 	// Register REST Endpoints
-	routes.SetupRoutes(router, mw, authHandler, userHandler, roleHandler, pickupHandler, tankHandler, auctionHandler, zoneHandler, collectorHandler, communityHandler, warehouseHandler)
+	routes.SetupRoutes(router, mw, authHandler, userHandler, roleHandler, pickupHandler, tankHandler, auctionHandler, zoneHandler, collectorHandler, communityHandler, warehouseHandler, donorHandler)
 
 	// 13. Create HTTP Server
 	srv := &http.Server{

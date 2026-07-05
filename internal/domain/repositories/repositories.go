@@ -55,11 +55,12 @@ type PickupRequestRepository interface {
 	Create(ctx context.Context, req *entities.PickupRequest) error
 	Update(ctx context.Context, req *entities.PickupRequest) error
 	FindByID(ctx context.Context, id uuid.UUID) (*entities.PickupRequest, error)
-	FindByDonorID(ctx context.Context, donorID uuid.UUID) ([]*entities.PickupRequest, error)
+	FindByDonorID(ctx context.Context, donorID uuid.UUID, page, limit int) ([]*entities.PickupRequest, int64, error)
 	FindByCollectorID(ctx context.Context, collectorID uuid.UUID) ([]*entities.PickupRequest, error)
 	FindAll(ctx context.Context, page, limit int, status string) ([]*entities.PickupRequest, int64, error)
 	FindByZoneIDs(ctx context.Context, zoneIDs []uuid.UUID, page, limit int, status string) ([]*entities.PickupRequest, int64, error)
 	FindByCollectorOrZonePending(ctx context.Context, collectorID uuid.UUID, zoneIDs []uuid.UUID, page, limit int, status string) ([]*entities.PickupRequest, int64, error)
+	FindAllPricingConfigs(ctx context.Context) ([]*entities.PricingConfig, error)
 }
 
 type TankRepository interface {

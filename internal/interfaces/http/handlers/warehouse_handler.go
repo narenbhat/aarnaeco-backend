@@ -495,3 +495,24 @@ func (h *WarehouseHandler) ListTransfers(c *gin.Context) {
 	}
 	response.Success(c, http.StatusOK, "Warehouse transfers list retrieved successfully", list)
 }
+
+func (h *WarehouseHandler) GetStaff(c *gin.Context) {
+	var staff []entities.User
+	if err := h.db.Joins("JOIN user_roles ON user_roles.user_id = users.id").
+		Joins("JOIN roles ON roles.id = user_roles.role_id").
+		Where("roles.name IN (?)", []string{"WAREHOUSE_ADMIN", "WAREHOUSE_OPERATOR", "QA_TECHNICIAN"}).
+		Find(&staff).Error; err != nil {
+		response.InternalServerError(c, err.Error())
+		return
+	}
+	response.Success(c, http.StatusOK, "Staff retrieved successfully", staff)
+}
+
+func (h *WarehouseHandler) GetReports(c *gin.Context) {
+	// Stub report response
+	response.Success(c, http.StatusOK, "Reports retrieved successfully", gin.H{
+		"daily_inbound": 500,
+		"daily_outbound": 400,
+		"active_issues": 2,
+	})
+}

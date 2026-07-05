@@ -128,6 +128,23 @@ type Tank struct {
 	CreatedAt     time.Time      `json:"created_at" gorm:"type:timestamp with time zone;not null;default:CURRENT_TIMESTAMP"`
 	UpdatedAt     time.Time      `json:"updated_at" gorm:"type:timestamp with time zone;not null;default:CURRENT_TIMESTAMP"`
 	DeletedAt     gorm.DeletedAt `json:"-" gorm:"index"`
+	Warehouse     Warehouse      `json:"warehouse,omitempty" gorm:"foreignKey:WarehouseID"`
+}
+
+type Warehouse struct {
+	ID        uuid.UUID      `json:"id" gorm:"type:uuid;primaryKey;default:uuid_generate_v4()"`
+	Name      string         `json:"name" gorm:"type:varchar(100);not null"`
+	Address   string         `json:"address" gorm:"type:text"`
+	City      string         `json:"city" gorm:"type:varchar(100)"`
+	State     string         `json:"state" gorm:"type:varchar(100)"`
+	PinCode   string         `json:"pincode" gorm:"type:varchar(20)"`
+	Latitude  float64        `json:"latitude" gorm:"type:numeric(10,8)"`
+	Longitude float64        `json:"longitude" gorm:"type:numeric(11,8)"`
+	IsActive  bool           `json:"is_active" gorm:"default:true;not null"`
+	CreatedAt time.Time      `json:"created_at" gorm:"type:timestamp with time zone;not null;default:CURRENT_TIMESTAMP"`
+	UpdatedAt time.Time      `json:"updated_at" gorm:"type:timestamp with time zone;not null;default:CURRENT_TIMESTAMP"`
+	DeletedAt gorm.DeletedAt `json:"-" gorm:"index"`
+	Tanks     []Tank         `json:"tanks,omitempty" gorm:"foreignKey:WarehouseID"`
 }
 
 type AuctionLot struct {
@@ -183,9 +200,9 @@ type ZoneConfig struct {
 	Name           string         `json:"name" gorm:"type:varchar(100);not null;uniqueIndex"`
 	State          string         `json:"state" gorm:"type:varchar(100);not null;default:''"`
 	District       string         `json:"district" gorm:"type:varchar(100);not null;default:''"`
-	Cities         string         `json:"cities" gorm:"type:text"`          // JSON array of strings
-	PinCodes       string         `json:"pincodes" gorm:"type:text"`        // JSON array of strings
-	BoundaryCoords string         `json:"boundary_coords" gorm:"type:text"` // JSON coordinates for polygon
+	Cities         string         `json:"cities" gorm:"type:jsonb"`          // JSON array of strings
+	PinCodes       string         `json:"pincodes" gorm:"type:jsonb"`        // JSON array of strings
+	BoundaryCoords string         `json:"boundary_coords" gorm:"type:jsonb"` // JSON coordinates for polygon
 	OperatingHours string         `json:"operating_hours" gorm:"type:varchar(100);default:'09:00 - 18:00'"`
 	MinVolume      float64        `json:"min_volume" gorm:"type:numeric(10,2);default:10.00"`
 	SLATarget      int            `json:"sla_target" gorm:"type:integer;default:90"`
@@ -309,4 +326,11 @@ type InterWarehouseTransfer struct {
 	Status        string         `json:"status" gorm:"type:varchar(50);not null;default:'PENDING'"` // PENDING, TRANSIT, COMPLETED
 	CreatedAt     time.Time      `json:"created_at" gorm:"type:timestamp with time zone;not null;default:CURRENT_TIMESTAMP"`
 	DeletedAt     gorm.DeletedAt `json:"-" gorm:"index"`
+}
+
+type PricingConfig struct {
+	ID        uuid.UUID `json:"id" gorm:"type:uuid;primaryKey;default:uuid_generate_v4()"`
+	Grade     string    `json:"grade" gorm:"type:varchar(10);uniqueIndex;not null"`
+	PricePerL float64   `json:"price_per_l" gorm:"type:numeric(10,2);not null"`
+	UpdatedAt time.Time `json:"updated_at" gorm:"type:timestamp with time zone;not null;default:CURRENT_TIMESTAMP"`
 }
