@@ -160,3 +160,106 @@ func TestAuthUseCase_Login(t *testing.T) {
 	_, err = useCase.Login(context.Background(), reqInvalid)
 	assert.ErrorIs(t, err, ErrInvalidCreds)
 }
+
+func TestAuthUseCase_Register(t *testing.T) {
+	cfg := &config.Config{
+		JWTSecret: "test-secret",
+	}
+
+	userRepo := &mockUserRepo{
+		users: make(map[string]*entities.User),
+	}
+
+	useCase := NewAuthUseCase(userRepo, &mockRoleRepo{}, &mockTokenRepo{}, &mockCache{}, &mockEmailSvc{}, jwt.NewJWTGenerator(cfg.JWTSecret), cfg)
+
+	req := dto.RegisterRequest{
+		Email:                "register@example.com",
+		Password:             "SecurePassword123!",
+		FirstName:            "John",
+		LastName:             "Doe",
+		DrivingLicenseNumber: "DL12345",
+		DrivingLicenseDocURL: "http://dl.url",
+		RcNumber:             "RC12345",
+		RcDocURL:             "http://rc.url",
+		VehicleNumber:        "VH12345",
+		VehicleDocURL:        "http://vh.url",
+		InsuranceNumber:      "IN12345",
+		InsuranceDocURL:      "http://ins.url",
+	}
+
+	resp, err := useCase.Register(context.Background(), req)
+	assert.NoError(t, err)
+	assert.NotNil(t, resp)
+	assert.Equal(t, "DL12345", resp.DrivingLicenseNumber)
+	assert.Equal(t, "http://dl.url", resp.DrivingLicenseDocURL)
+	assert.Equal(t, "RC12345", resp.RcNumber)
+	assert.Equal(t, "http://rc.url", resp.RcDocURL)
+	assert.Equal(t, "VH12345", resp.VehicleNumber)
+	assert.Equal(t, "http://vh.url", resp.VehicleDocURL)
+	assert.Equal(t, "IN12345", resp.InsuranceNumber)
+	assert.Equal(t, "http://ins.url", resp.InsuranceDocURL)
+
+	user, err := userRepo.FindByEmail(context.Background(), "register@example.com")
+	assert.NoError(t, err)
+	assert.NotNil(t, user)
+	assert.Equal(t, "DL12345", user.DrivingLicenseNumber)
+	assert.Equal(t, "http://dl.url", user.DrivingLicenseDocURL)
+	assert.Equal(t, "RC12345", user.RcNumber)
+	assert.Equal(t, "http://rc.url", user.RcDocURL)
+	assert.Equal(t, "VH12345", user.VehicleNumber)
+	assert.Equal(t, "http://vh.url", user.VehicleDocURL)
+	assert.Equal(t, "IN12345", user.InsuranceNumber)
+	assert.Equal(t, "http://ins.url", user.InsuranceDocURL)
+}
+
+func TestUserUseCase_UpdateUser(t *testing.T) {
+	uID := uuid.New()
+	user := &entities.User{
+		ID:        uID,
+		Email:     "update@example.com",
+		FirstName: "Jane",
+		LastName:  "Doe",
+	}
+
+	userRepo := &mockUserRepo{
+		users: map[string]*entities.User{
+			"update@example.com": user,
+		},
+	}
+
+	useCase := NewUserUseCase(userRepo, &mockRoleRepo{}, nil)
+
+	req := dto.UpdateUserRequest{
+		FirstName:            "JaneUpdated",
+		DrivingLicenseNumber: "DL99999",
+		DrivingLicenseDocURL: "http://dl.url/updated",
+		RcNumber:             "RC99999",
+		RcDocURL:             "http://rc.url/updated",
+		VehicleNumber:        "VH99999",
+		VehicleDocURL:        "http://vh.url/updated",
+		InsuranceNumber:      "IN99999",
+		InsuranceDocURL:      "http://ins.url/updated",
+	}
+
+	resp, err := useCase.UpdateUser(context.Background(), uID, req)
+	assert.NoError(t, err)
+	assert.NotNil(t, resp)
+	assert.Equal(t, "JaneUpdated", resp.FirstName)
+	assert.Equal(t, "DL99999", resp.DrivingLicenseNumber)
+	assert.Equal(t, "http://dl.url/updated", resp.DrivingLicenseDocURL)
+	assert.Equal(t, "RC99999", resp.RcNumber)
+	assert.Equal(t, "http://rc.url/updated", resp.RcDocURL)
+	assert.Equal(t, "VH99999", resp.VehicleNumber)
+	assert.Equal(t, "http://vh.url/updated", resp.VehicleDocURL)
+	assert.Equal(t, "IN99999", resp.InsuranceNumber)
+	assert.Equal(t, "http://ins.url/updated", resp.InsuranceDocURL)
+
+	assert.Equal(t, "DL99999", user.DrivingLicenseNumber)
+	assert.Equal(t, "http://dl.url/updated", user.DrivingLicenseDocURL)
+	assert.Equal(t, "RC99999", user.RcNumber)
+	assert.Equal(t, "http://rc.url/updated", user.RcDocURL)
+	assert.Equal(t, "VH99999", user.VehicleNumber)
+	assert.Equal(t, "http://vh.url/updated", user.VehicleDocURL)
+	assert.Equal(t, "IN99999", user.InsuranceNumber)
+	assert.Equal(t, "http://ins.url/updated", user.InsuranceDocURL)
+}
