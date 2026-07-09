@@ -21,6 +21,14 @@ type User struct {
 	KycNumber           string         `json:"kyc_number" gorm:"type:varchar(100)"`
 	PayoutType          string         `json:"payout_type" gorm:"type:varchar(50)"`
 	PayoutAddress       string         `json:"payout_address" gorm:"type:varchar(255)"`
+	DrivingLicenseNumber string         `json:"driving_license_number" gorm:"type:varchar(100)"`
+	DrivingLicenseDocURL string         `json:"driving_license_doc_url" gorm:"type:varchar(255)"`
+	RcNumber             string         `json:"rc_number" gorm:"type:varchar(100)"`
+	RcDocURL             string         `json:"rc_doc_url" gorm:"type:varchar(255)"`
+	VehicleNumber        string         `json:"vehicle_number" gorm:"type:varchar(50)"`
+	VehicleDocURL        string         `json:"vehicle_doc_url" gorm:"type:varchar(255)"`
+	InsuranceNumber      string         `json:"insurance_number" gorm:"type:varchar(100)"`
+	InsuranceDocURL      string         `json:"insurance_doc_url" gorm:"type:varchar(255)"`
 	LoginAttempts       int            `json:"login_attempts" gorm:"type:integer;default:0;not null"`
 	LockedUntil         *time.Time     `json:"locked_until" gorm:"type:timestamp with time zone"`
 	VerificationToken   *string        `json:"-" gorm:"type:varchar(255)"`

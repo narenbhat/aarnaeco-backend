@@ -174,6 +174,30 @@ func (u *userUseCase) UpdateUser(ctx context.Context, id uuid.UUID, req dto.Upda
 	if req.InsuranceExpiry != nil {
 		user.InsuranceExpiry = req.InsuranceExpiry
 	}
+	if req.DrivingLicenseNumber != "" {
+		user.DrivingLicenseNumber = req.DrivingLicenseNumber
+	}
+	if req.DrivingLicenseDocURL != "" {
+		user.DrivingLicenseDocURL = req.DrivingLicenseDocURL
+	}
+	if req.RcNumber != "" {
+		user.RcNumber = req.RcNumber
+	}
+	if req.RcDocURL != "" {
+		user.RcDocURL = req.RcDocURL
+	}
+	if req.VehicleNumber != "" {
+		user.VehicleNumber = req.VehicleNumber
+	}
+	if req.VehicleDocURL != "" {
+		user.VehicleDocURL = req.VehicleDocURL
+	}
+	if req.InsuranceNumber != "" {
+		user.InsuranceNumber = req.InsuranceNumber
+	}
+	if req.InsuranceDocURL != "" {
+		user.InsuranceDocURL = req.InsuranceDocURL
+	}
 
 	if len(req.Roles) > 0 {
 		var assignedRoles []entities.Role
