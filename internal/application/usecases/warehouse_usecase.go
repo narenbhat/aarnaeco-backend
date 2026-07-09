@@ -13,56 +13,56 @@ import (
 )
 
 type WeighInDTO struct {
-	PickupRequestID string
-	ScaleReading    float64
-	ScalePhotoURL   string
-	IsQASpotChecked bool
-	FFA             *float64
-	Moisture        *float64
-	Grade           string
-	TankID          string
+	PickupRequestID string   `json:"pickup_request_id"`
+	ScaleReading    float64  `json:"scale_reading"`
+	ScalePhotoURL   string   `json:"scale_photo_url"`
+	IsQASpotChecked bool     `json:"is_qa_spot_checked"`
+	FFA             *float64 `json:"ffa"`
+	Moisture        *float64 `json:"moisture"`
+	Grade           string   `json:"grade"`
+	TankID          string   `json:"tank_id"`
 }
 
 type RejectDTO struct {
-	InboundID        string
-	CollectorID      string
-	FFA              float64
-	Moisture         float64
-	Contaminants     string
-	PhotoEvidenceURL string
-	Disposition      string
+	InboundID        string  `json:"inbound_id"`
+	CollectorID      string  `json:"collector_id"`
+	FFA              float64 `json:"ffa"`
+	Moisture         float64 `json:"moisture"`
+	Contaminants     string  `json:"contaminants"`
+	PhotoEvidenceURL string  `json:"photo_evidence_url"`
+	Disposition      string  `json:"disposition"`
 }
 
 type CreateManifestDTO struct {
-	DestinationCompany string
-	DestinationAddress string
-	Grade              string
-	VolumeLiters       float64
-	VehicleNumber      string
-	DriverName         string
-	DriverLicense      string
-	SealNumber         string
-	TankID             string
+	DestinationCompany string  `json:"destination_company"`
+	DestinationAddress string  `json:"destination_address"`
+	Grade              string  `json:"grade"`
+	VolumeLiters       float64 `json:"volume_liters"`
+	VehicleNumber      string  `json:"vehicle_number"`
+	DriverName         string  `json:"driver_name"`
+	DriverLicense      string  `json:"driver_license"`
+	SealNumber         string  `json:"seal_number"`
+	TankID             string  `json:"tank_id"`
 }
 
 type ReconciliationDTO struct {
-	TankID         string
-	PhysicalVolume float64
+	TankID         string  `json:"tank_id"`
+	PhysicalVolume float64 `json:"physical_volume"`
 }
 
 type EmergencyDTO struct {
-	Type        string
-	Description string
-	ActionTaken string
+	Type        string `json:"type"`
+	Description string `json:"description"`
+	ActionTaken string `json:"action_taken"`
 }
 
 type TransferDTO struct {
-	SourceTankID  string
-	DestTankID    string
-	VolumeLiters  float64
-	VehicleNumber string
-	DriverName    string
-	Status        string
+	SourceTankID  string  `json:"source_tank_id"`
+	DestTankID    string  `json:"dest_tank_id"`
+	VolumeLiters  float64 `json:"volume_liters"`
+	VehicleNumber string  `json:"vehicle_number"`
+	DriverName    string  `json:"driver_name"`
+	Status        string  `json:"status"`
 }
 
 type WarehouseUseCase interface {

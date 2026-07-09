@@ -13,21 +13,21 @@ import (
 )
 
 type CreateShiftDTO struct {
-	ScaleCalibrated  bool
-	TestStripsQty    int
-	ContainersLoaded bool
-	SafetyGearOK     bool
-	FuelOK           bool
-	BatteryOK        bool
+	ScaleCalibrated  bool `json:"scale_calibrated"`
+	TestStripsQty    int  `json:"test_strips_qty"`
+	ContainersLoaded bool `json:"containers_loaded"`
+	SafetyGearOK     bool `json:"safety_gear_ok"`
+	FuelOK           bool `json:"fuel_ok"`
+	BatteryOK        bool `json:"battery_ok"`
 }
 
 type ReportIssueDTO struct {
-	PickupRequestID string
-	Category        string
-	Description     string
-	PhotoURL        string
-	Latitude        float64
-	Longitude       float64
+	PickupRequestID string  `json:"pickup_request_id"`
+	Category        string  `json:"category"`
+	Description     string  `json:"description"`
+	PhotoURL        string  `json:"photo_url"`
+	Latitude        float64 `json:"latitude"`
+	Longitude       float64 `json:"longitude"`
 }
 
 type CollectorUseCase interface {

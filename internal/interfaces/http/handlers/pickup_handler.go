@@ -231,7 +231,7 @@ func (h *PickupHandler) StreamTracking(c *gin.Context) {
 			"timestamp": time.Now().Format(time.RFC3339),
 		}
 		bytesData, _ := json.Marshal(initialData)
-		c.Writer.Write([]byte("data: " + string(bytesData) + "\n\n"))
+		c.Writer.Write([]byte("event: location\ndata: " + string(bytesData) + "\n\n"))
 		c.Writer.Flush()
 	}
 
@@ -245,7 +245,7 @@ func (h *PickupHandler) StreamTracking(c *gin.Context) {
 			if !ok {
 				return
 			}
-			c.Writer.Write([]byte("data: " + data + "\n\n"))
+			c.Writer.Write([]byte("event: location\ndata: " + data + "\n\n"))
 			c.Writer.Flush()
 		}
 	}
